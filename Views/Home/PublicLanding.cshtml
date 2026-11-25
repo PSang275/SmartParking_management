@@ -7,7 +7,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="SmartPark — Hệ thống quản lý bãi đỗ xe thông minh và trạm sạc VinFast 150 chỗ. Xem sơ đồ chỗ trống thời gian thực, đặt chỗ nhận vé QR và đăng ký gói vé tháng cố định chỗ.">
+  <meta name="description" content="SmartPark — Hệ thống quản lý bãi đỗ xe thông minh và trạm sạc VinFast 150 chỗ. Tìm kiếm vị trí trống theo thời gian thực, đặt chỗ nhận vé QR, quản lý xe cá nhân và gói vé tháng cố định chỗ.">
   <title>SmartPark — Đỗ xe thông minh, đặt chỗ trực tuyến &amp; Vé QR</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -44,8 +44,8 @@
 
       <nav class="nav-links" aria-label="Điều hướng chính">
         <a href="#so-do-bai-xe">Sơ đồ 150 chỗ</a>
-        <a href="#goi-ve-thang">Gói vé tháng cố định chỗ</a>
-        <a href="#cach-thuc-hoat-dong">Quy trình đặt chỗ</a>
+        <a href="#bang-gia">Bảng giá gửi &amp; sạc EV</a>
+        <a href="#goi-ve-thang">Gói vé tháng</a>
         <a href="#ho-tro-247">Hỗ trợ 24/7</a>
       </nav>
 
@@ -54,26 +54,45 @@
           <i data-icon="calendar" data-size="15"></i> Đặt chỗ ngay
         </button>
 
+        <!-- Nút Thông báo nhanh khi đã đăng nhập -->
+        <button type="button" class="notif-btn" id="nav-notif-btn" aria-label="Thông báo và nhắc giờ" hidden>
+          <i data-icon="bell" data-size="17"></i>
+          <span class="notif-badge num" id="nav-notif-badge" hidden>0</span>
+        </button>
+
         <!-- Khi chưa đăng nhập -->
         <a href="/Account/Login" class="btn btn-outline" id="nav-guest-login">Đăng nhập / Đăng ký</a>
 
-        <!-- Khi đã đăng nhập: Nút Account + Menu Dropdown (US17) -->
+        <!-- Khi đã đăng nhập: Nút Account + Menu Dropdown -->
         <div class="account-menu-wrap" id="nav-user-wrap" hidden>
           <button type="button" class="account-trigger" id="account-trigger-btn" aria-expanded="false" aria-haspopup="true">
             <i data-icon="user-circle" data-size="17"></i>
-            <span id="account-trigger-label">Phạm Minh Khách (Khách Hàng)</span>
+            <span id="account-trigger-label">Phạm Minh Khách</span>
             <i data-icon="chevron-down" data-size="14"></i>
           </button>
 
           <div class="account-dropdown" id="account-dropdown" role="menu" hidden>
             <div class="account-dropdown-head">
-              <strong id="dropdown-user-name">Phạm Minh Khách (Khách Hàng)</strong>
+              <strong id="dropdown-user-name">Phạm Minh Khách</strong>
               <span id="dropdown-user-role">Khách hàng</span>
             </div>
             <div class="account-dropdown-list" id="dropdown-menu-items">
+              <button type="button" class="account-item" data-menu-action="my-vehicles" role="menuitem">
+                <i data-icon="car" data-size="16"></i>
+                <span>Phương tiện cá nhân</span>
+              </button>
               <button type="button" class="account-item" data-menu-action="my-bookings" role="menuitem">
                 <i data-icon="qr-code" data-size="16"></i>
-                <span>Lịch đặt chỗ &amp; Vé QR đã sinh</span>
+                <span>Lịch đặt chỗ &amp; Vé QR</span>
+              </button>
+              <button type="button" class="account-item" data-menu-action="my-history" role="menuitem">
+                <i data-icon="receipt" data-size="16"></i>
+                <span>Lịch sử gửi xe &amp; Hóa đơn</span>
+              </button>
+              <button type="button" class="account-item" data-menu-action="my-notifications" role="menuitem">
+                <i data-icon="bell" data-size="16"></i>
+                <span>Thông báo &amp; Nhắc giờ</span>
+                <span class="dropdown-pill num" id="dropdown-notif-count" hidden>0</span>
               </button>
               <button type="button" class="account-item" data-menu-action="my-monthly-passes" role="menuitem">
                 <i data-icon="calendar" data-size="16"></i>
@@ -101,24 +120,29 @@
     <div class="container">
       <div class="welcome-banner">
         <i data-icon="check-circle" data-size="18"></i>
-        <span id="welcome-banner-text">Đăng nhập thành công! Chào mừng Phạm Minh Khách (Khách Hàng).</span>
+        <span id="welcome-banner-text">Đăng nhập thành công! Chào mừng Phạm Minh Khách.</span>
+        <div class="welcome-quick-links">
+          <button type="button" class="welcome-link" data-menu-action="my-vehicles">Phương tiện của tôi</button>
+          <button type="button" class="welcome-link" data-menu-action="my-bookings">Vé QR &amp; Gia hạn</button>
+          <button type="button" class="welcome-link" data-menu-action="my-history">Lịch sử &amp; Hóa đơn</button>
+        </div>
       </div>
     </div>
   </div>
 
   <main>
-    <!-- 2. HERO (Royal Navy Blue + White + Slate Ink) -->
+    <!-- 2. HERO -->
     <section class="hero" aria-labelledby="hero-title">
       <div class="container hero-grid">
         <div class="hero-copy">
           <p class="eyebrow">BÃI ĐỖ XE &amp; TRẠM SẠC VINFAST • <span class="num">150</span> VỊ TRÍ ĐỖ</p>
           <h1 id="hero-title">Đặt chỗ đỗ xe trực tuyến, nhận vé QR chỉ trong 30 giây</h1>
-          <p class="lead">Theo dõi trực tiếp sơ đồ 150 ô đỗ thuộc 4 phân khu chuyên biệt, đặt giữ chỗ theo khung giờ chống trùng lịch và đăng ký gói vé tháng khóa ô cố định.</p>
+          <p class="lead">Tìm kiếm vị trí trống trên sơ đồ 150 ô thuộc 4 phân khu chuyên biệt, đặt giữ chỗ chống trùng lịch, quản lý xe cá nhân và gói vé tháng cố định chỗ.</p>
 
           <dl class="hero-stats">
             <div class="hero-stat">
               <dt><i data-icon="square-parking"></i> Chỗ trống</dt>
-              <dd><span class="num" id="hero-available">52</span> <span class="unit">ô sẵn sàng</span></dd>
+              <dd><span class="num" id="hero-available">@Model.AvailableSlots</span> <span class="unit">ô sẵn sàng</span></dd>
             </div>
             <div class="hero-stat">
               <dt><i data-icon="plug-zap"></i> Trạm sạc</dt>
@@ -132,9 +156,9 @@
 
           <div class="hero-actions">
             <a href="#so-do-bai-xe" class="btn btn-emerald btn-lg">
-              Chọn ô đặt chỗ ngay <i data-icon="arrow-right"></i>
+              Tìm &amp; chọn ô trống <i data-icon="arrow-right"></i>
             </a>
-            <a href="#goi-ve-thang" class="btn btn-hero-ghost btn-lg">Đăng ký gói vé tháng</a>
+            <a href="#bang-gia" class="btn btn-hero-ghost btn-lg">Xem bảng giá &amp; sạc EV</a>
           </div>
         </div>
 
@@ -151,26 +175,35 @@
       </div>
     </section>
 
-    <!-- 3. 01 / SƠ ĐỒ BÃI XE 150 CHỖ THỜI GIAN THỰC (US02) & ĐẶT CHỖ TRỰC TUYẾN (US07-US08) -->
+    <!-- 3. 01 / SƠ ĐỒ BÃI XE 150 CHỖ & BỘ LỌC TÌM KIẾM -->
     <section id="so-do-bai-xe" class="section" aria-labelledby="map-title">
       <div class="container">
         <div class="section-head">
           <div class="section-title">
             <p class="section-index">01 / SƠ ĐỒ BÃI XE THỜI GIAN THỰC</p>
             <h2 id="map-title">Sơ đồ 150 vị trí đỗ theo 4 phân khu (EV, NT, TH, VIP)</h2>
-            <p class="section-desc">Bấm vào bất kỳ ô màu xanh lá (Còn trống) trên sơ đồ để đặt chỗ trực tuyến theo khung giờ dự kiến và nhận mã vé QR ngay lập tức.</p>
+            <p class="section-desc">Lọc theo phân khu, loại phương tiện hoặc mã ô. Bấm vào ô xanh lá để đặt chỗ ngay, hoặc bấm vào bất kỳ ô nào để xem chi tiết biểu phí.</p>
+          </div>
+
+          <div class="status-tabs" role="tablist" aria-label="Lọc theo trạng thái ô đỗ" id="status-filter-tabs">
+            <button type="button" class="tab is-active" data-status-filter="ALL">Tất cả <span class="num" id="cnt-all">@Model.TotalSlots</span></button>
+            <button type="button" class="tab" data-status-filter="AVAILABLE"><i class="dot dot-available"></i>Trống <span class="num" id="cnt-avail">@Model.AvailableSlots</span></button>
+            <button type="button" class="tab" data-status-filter="OCCUPIED"><i class="dot dot-occupied"></i>Đang đỗ <span class="num" id="cnt-occ">0</span></button>
+            <button type="button" class="tab" data-status-filter="CHARGING"><i class="dot dot-charging"></i>Đang sạc <span class="num" id="cnt-chg">0</span></button>
+            <button type="button" class="tab" data-status-filter="RESERVED"><i class="dot dot-reserved"></i>Đã đặt <span class="num" id="cnt-res">0</span></button>
+            <button type="button" class="tab" data-status-filter="MAINTENANCE"><i class="dot dot-maintenance"></i>Bảo trì <span class="num" id="cnt-mnt">0</span></button>
           </div>
         </div>
 
-        <!-- 4 thẻ tổng quan phân khu -->
+        <!-- 4 thẻ tổng quan phân khu (bấm để lọc nhanh phân khu) -->
         <div class="zone-grid">
-          <article class="zone-card" data-zone-card="EV">
+          <article class="zone-card" data-zone-card="EV" tabindex="0" role="button" aria-label="Lọc Zone EV">
             <div class="zone-card-head">
               <span class="zone-tag zone-tag-ev">ZONE EV</span>
-              <span class="zone-free"><span class="num" data-zone-free="EV">13</span>/<span class="num">37</span> trống</span>
+              <span class="zone-free"><span class="num" data-zone-free="EV">13</span>/<span class="num" data-zone-cap="EV">37</span> trống</span>
             </div>
             <h3>Khu Chuyên biệt Xe Điện</h3>
-            <p class="zone-capacity"><span class="num">37</span> chỗ</p>
+            <p class="zone-capacity"><span class="num" data-zone-cap-label="EV">37</span> chỗ • <span class="num" data-zone-rate="EV">20.000đ/giờ</span></p>
             <ul class="zone-specs">
               <li><i data-icon="car"></i><span><span class="num">12</span> Ô tô điện <span class="code">EV-O01..O12</span></span></li>
               <li><i data-icon="bike"></i><span><span class="num">25</span> Xe máy điện <span class="code">EV-X01..X25</span></span></li>
@@ -179,13 +212,13 @@
             <div class="meter" aria-hidden="true"><span data-zone-meter="EV"></span></div>
           </article>
 
-          <article class="zone-card" data-zone-card="NT">
+          <article class="zone-card" data-zone-card="NT" tabindex="0" role="button" aria-label="Lọc Zone NT">
             <div class="zone-card-head">
               <span class="zone-tag zone-tag-nt">ZONE NT</span>
-              <span class="zone-free"><span class="num" data-zone-free="NT">23</span>/<span class="num">65</span> trống</span>
+              <span class="zone-free"><span class="num" data-zone-free="NT">23</span>/<span class="num" data-zone-cap="NT">65</span> trống</span>
             </div>
             <h3>Khu Ngoài Trời</h3>
-            <p class="zone-capacity"><span class="num">65</span> chỗ</p>
+            <p class="zone-capacity"><span class="num" data-zone-cap-label="NT">65</span> chỗ • <span class="num" data-zone-rate="NT">15.000đ/giờ</span></p>
             <ul class="zone-specs">
               <li><i data-icon="car"></i><span><span class="num">20</span> Ô tô xăng <span class="code">NT-O01..O20</span></span></li>
               <li><i data-icon="bike"></i><span><span class="num">45</span> Xe máy xăng <span class="code">NT-X01..X45</span></span></li>
@@ -194,13 +227,13 @@
             <div class="meter" aria-hidden="true"><span data-zone-meter="NT"></span></div>
           </article>
 
-          <article class="zone-card" data-zone-card="TH">
+          <article class="zone-card" data-zone-card="TH" tabindex="0" role="button" aria-label="Lọc Zone TH">
             <div class="zone-card-head">
               <span class="zone-tag zone-tag-th">ZONE TH</span>
-              <span class="zone-free"><span class="num" data-zone-free="TH">13</span>/<span class="num">40</span> trống</span>
+              <span class="zone-free"><span class="num" data-zone-free="TH">13</span>/<span class="num" data-zone-cap="TH">40</span> trống</span>
             </div>
             <h3>Tầng Hầm B1</h3>
-            <p class="zone-capacity"><span class="num">40</span> chỗ</p>
+            <p class="zone-capacity"><span class="num" data-zone-cap-label="TH">40</span> chỗ • <span class="num" data-zone-rate="TH">20.000đ/giờ</span></p>
             <ul class="zone-specs">
               <li><i data-icon="car"></i><span><span class="num">10</span> Ô tô xăng <span class="code">TH-O01..O10</span></span></li>
               <li><i data-icon="bike"></i><span><span class="num">30</span> Xe máy xăng <span class="code">TH-X01..X30</span></span></li>
@@ -209,13 +242,13 @@
             <div class="meter" aria-hidden="true"><span data-zone-meter="TH"></span></div>
           </article>
 
-          <article class="zone-card" data-zone-card="VIP">
+          <article class="zone-card" data-zone-card="VIP" tabindex="0" role="button" aria-label="Lọc Zone VIP">
             <div class="zone-card-head">
               <span class="zone-tag zone-tag-vip">ZONE VIP</span>
-              <span class="zone-free"><span class="num" data-zone-free="VIP">3</span>/<span class="num">8</span> trống</span>
+              <span class="zone-free"><span class="num" data-zone-free="VIP">3</span>/<span class="num" data-zone-cap="VIP">8</span> trống</span>
             </div>
             <h3>Khu VIP Mái Che</h3>
-            <p class="zone-capacity"><span class="num">8</span> chỗ</p>
+            <p class="zone-capacity"><span class="num" data-zone-cap-label="VIP">8</span> chỗ • <span class="num" data-zone-rate="VIP">30.000đ/giờ</span></p>
             <ul class="zone-specs">
               <li><i data-icon="car"></i><span><span class="num">8</span> Ô tô xăng <span class="code">VIP-O01..O08</span></span></li>
               <li><i data-icon="warehouse"></i><span>Có mái che riêng sát cổng kiểm soát</span></li>
@@ -225,12 +258,58 @@
           </article>
         </div>
 
+        <!-- Bộ lọc & Tìm kiếm vị trí đỗ -->
+        <div class="toolbar" role="search" aria-label="Bộ lọc và tìm kiếm chỗ trống">
+          <div class="field field-search">
+            <i data-icon="search" data-size="16"></i>
+            <label for="filter-search" class="sr-only">Tìm mã ô đỗ</label>
+            <input type="search" id="filter-search" placeholder="Tìm nhanh mã ô (VD: EV-O05, NT-X12, VIP-O01)...">
+          </div>
+
+          <div class="field">
+            <label for="filter-zone" class="sr-only">Lọc theo phân khu</label>
+            <select id="filter-zone">
+              <option value="ALL">Tất cả 4 phân khu (150 ô)</option>
+              <option value="EV">Zone EV — Khu Xe Điện (37 ô)</option>
+              <option value="NT">Zone NT — Khu Ngoài Trời (65 ô)</option>
+              <option value="TH">Zone TH — Tầng Hầm B1 (40 ô)</option>
+              <option value="VIP">Zone VIP — Khu VIP Mái Che (8 ô)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="filter-vehicle" class="sr-only">Lọc theo loại phương tiện</label>
+            <select id="filter-vehicle">
+              <option value="ALL">Tất cả loại phương tiện</option>
+              <option value="EV_CAR">Ô tô điện (VinFast EV)</option>
+              <option value="EV_BIKE">Xe máy điện</option>
+              <option value="GAS_CAR">Ô tô xăng</option>
+              <option value="GAS_BIKE">Xe máy xăng</option>
+            </select>
+          </div>
+
+          <label class="switch">
+            <input type="checkbox" id="filter-only-available">
+            <span class="switch-track"><span class="switch-thumb"></span></span>
+            <span>Chỉ hiện ô trống</span>
+          </label>
+        </div>
+
+        <!-- Cảnh báo Khóa an toàn PCCC khi lọc xe điện -->
+        <div class="notice notice-warn" id="filter-pccc-notice" role="alert" hidden>
+          <i data-icon="flame" data-size="18"></i>
+          <div>
+            <strong>Khóa an toàn PCCC Tầng hầm B1 đang bật:</strong> Phương tiện chạy điện không được đỗ dưới Tầng hầm B1 (Zone TH). Các vị trí Zone TH đã được khóa an toàn — vui lòng chọn chỗ tại <strong>Zone EV</strong> (12 trụ sạc VinFast &amp; vách ngăn chống cháy).
+          </div>
+        </div>
+
         <div class="map-meta">
           <ul class="legend" aria-label="Chú thích trạng thái ô đỗ">
-            <li><i class="dot dot-available"></i>Còn trống (Bấm để đặt chỗ)</li>
+            <li><i class="dot dot-available"></i>Còn trống (Bấm đặt chỗ)</li>
             <li><i class="dot dot-occupied"></i>Đang đỗ</li>
             <li><i class="dot dot-charging"></i>Đang sạc EV</li>
-            <li><i class="dot dot-reserved"></i>Đã đặt trước / Cố định tháng</li>
+            <li><i class="dot dot-reserved"></i>Đã đặt / Vé tháng</li>
+            <li><i class="dot dot-maintenance"></i>Đang bảo trì</li>
           </ul>
           <p class="map-result" id="map-result" aria-live="polite"></p>
         </div>
@@ -240,19 +319,86 @@
       </div>
     </section>
 
-    <!-- 4. 02 / ĐĂNG KÝ & GIA HẠN GÓI VÉ THÁNG CỐ ĐỊNH CHỖ (US28) -->
-    <section id="goi-ve-thang" class="section section-subtle" aria-labelledby="monthly-title">
+    <!-- 4. 02 / BẢNG GIÁ GỬI XE THEO GIỜ & ĐIỆN SẠC VINFAST EV -->
+    <section id="bang-gia" class="section section-subtle" aria-labelledby="pricing-title">
       <div class="container">
         <div class="section-head">
           <div class="section-title">
-            <p class="section-index">02 / GÓI VÉ THÁNG CỐ ĐỊNH CHỖ</p>
+            <p class="section-index">02 / BẢNG GIÁ CÔNG KHAI &amp; BIỂU PHÍ SẠC ĐIỆN</p>
+            <h2 id="pricing-title">Bảng giá gửi theo giờ, điện sạc EV &amp; quy định phụ phí</h2>
+            <p class="section-desc">Đơn giá được cập nhật đồng bộ trực tiếp từ trung tâm quản trị theo từng phân khu và khung thời gian sử dụng thực tế.</p>
+          </div>
+        </div>
+
+        <div class="pricing-grid">
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h3>Biểu phí gửi xe theo 4 phân khu</h3>
+                <p>Áp dụng cho khách đặt chỗ trực tuyến và xe vãng lai quét vé tại cổng.</p>
+              </div>
+              <i data-icon="ticket" data-size="20"></i>
+            </div>
+
+            <div class="table-wrap">
+              <table class="price-table">
+                <thead>
+                  <tr>
+                    <th>Phân khu</th>
+                    <th class="t-right">Ô tô / giờ</th>
+                    <th class="t-right">Qua đêm</th>
+                    <th class="t-right">Xe máy / 4h</th>
+                  </tr>
+                </thead>
+                <tbody id="live-zone-pricing-tbody"></tbody>
+              </table>
+            </div>
+            <p class="fine">Giá đã bao gồm bảo hiểm trông giữ cơ bản trong khuôn viên bãi đỗ SmartPark.</p>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h3>Biểu phí sạc điện VinFast EV &amp; phụ phí</h3>
+                <p>Tự động cộng gộp minh bạch vào hóa đơn thanh toán khi check-out tại cổng.</p>
+              </div>
+              <i data-icon="plug-zap" data-size="20"></i>
+            </div>
+
+            <div class="table-wrap">
+              <table class="price-table">
+                <thead>
+                  <tr>
+                    <th>Hạng mục áp dụng</th>
+                    <th class="t-right">Đơn giá / Hệ số</th>
+                  </tr>
+                </thead>
+                <tbody id="live-ev-pricing-tbody"></tbody>
+              </table>
+            </div>
+
+            <ul class="rule-list rule-list-compact">
+              <li><i data-icon="clock" data-size="15"></i><span><strong>Miễn phí 15 phút ân hạn</strong> sau khi hết khung giờ đã đặt trước khi tính phụ phí quá giờ.</span></li>
+              <li><i data-icon="plug-zap" data-size="15"></i><span><strong>Miễn phí 10 phút rời trụ</strong> sau khi pin xe điện sạc đầy 100% để nhường trụ cho xe tiếp theo.</span></li>
+              <li><i data-icon="flame" data-size="15"></i><span><strong>Quy định PCCC:</strong> Toàn bộ phương tiện xe điện được điều phối riêng tại Zone EV mặt đất.</span></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. 03 / ĐĂNG KÝ & GIA HẠN GÓI VÉ THÁNG CỐ ĐỊNH CHỖ -->
+    <section id="goi-ve-thang" class="section" aria-labelledby="monthly-title">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-title">
+            <p class="section-index">03 / GÓI VÉ THÁNG CỐ ĐỊNH CHỖ</p>
             <h2 id="monthly-title">Đăng ký &amp; Gia hạn gói vé tháng khóa riêng một vị trí đỗ</h2>
             <p class="section-desc">Ưu đãi kỳ hạn 1 – 3 – 6 – 12 tháng (giảm đến 15%). Hệ thống tự động kiểm tra khóa trùng ô và quy định an toàn PCCC tầng hầm B1.</p>
           </div>
         </div>
 
         <div class="mp-layout">
-          <!-- Form đăng ký gói vé tháng cố định chỗ -->
           <div class="panel">
             <div class="panel-head">
               <div>
@@ -299,7 +445,7 @@
 
               <div class="sp-field-grid">
                 <div class="sp-field">
-                  <label class="sp-label" for="mp-slot-select">Chọn ô cố định còn trống (Chống trùng ô) *</label>
+                  <label class="sp-label" for="mp-slot-select">Chọn ô cố định còn trống *</label>
                   <select id="mp-slot-select" class="sp-select num" required></select>
                   <span class="sp-hint" id="mp-slot-hint">Chỉ các ô đang trống mới được phép khóa cố định.</span>
                 </div>
@@ -322,6 +468,15 @@
                 </div>
               </div>
 
+              <div class="sp-field">
+                <label class="sp-label" for="mp-voucher-code">Mã Ưu đãi / Voucher</label>
+                <div style="display:grid;grid-template-columns:1fr auto;gap:8px;">
+                  <input type="text" id="mp-voucher-code" class="sp-input num" placeholder="Nhập mã ưu đãi để giảm thêm...">
+                  <button type="button" class="btn btn-outline" id="mp-apply-voucher-btn">Áp dụng mã</button>
+                </div>
+                <span class="sp-hint" id="mp-voucher-status"></span>
+              </div>
+
               <div class="mp-price-banner">
                 <div>
                   <div class="mp-price-label" id="mp-price-formula">Đơn giá cơ bản: 1.200.000đ/tháng × 1 tháng</div>
@@ -337,7 +492,6 @@
             </form>
           </div>
 
-          <!-- Danh sách Gói vé tháng cố định chỗ CỦA RIÊNG TÀI KHOẢN ĐANG ĐĂNG NHẬP -->
           <div class="panel">
             <div class="panel-head">
               <div>
@@ -353,12 +507,12 @@
       </div>
     </section>
 
-    <!-- 5. 03 / CÁCH THỨC HOẠT ĐỘNG -->
-    <section id="cach-thuc-hoat-dong" class="section" aria-labelledby="how-title">
+    <!-- 6. 04 / QUY TRÌNH ĐẶT CHỖ -->
+    <section id="cach-thuc-hoat-dong" class="section section-subtle" aria-labelledby="how-title">
       <div class="container">
         <div class="section-head">
           <div class="section-title">
-            <p class="section-index">03 / QUY TRÌNH ĐẶT CHỖ &amp; VÉ QR</p>
+            <p class="section-index">04 / QUY TRÌNH ĐẶT CHỖ &amp; VÉ QR</p>
             <h2 id="how-title">4 bước từ chọn ô trống đến kiểm soát cổng</h2>
           </div>
         </div>
@@ -366,36 +520,36 @@
           <li class="step">
             <span class="step-num num">1</span>
             <i data-icon="map-pin" data-size="20"></i>
-            <h3>Chọn vị trí ô trống</h3>
-            <p>Quan sát sơ đồ 150 ô thuộc 4 phân khu (EV, NT, TH, VIP) và bấm vào một ô màu xanh lá.</p>
+            <h3>Tìm &amp; chọn vị trí trống</h3>
+            <p>Lọc nhanh 150 ô theo phân khu, loại phương tiện và bấm chọn một ô màu xanh lá.</p>
           </li>
           <li class="step">
             <span class="step-num num">2</span>
             <i data-icon="calendar" data-size="20"></i>
             <h3>Đặt khung giờ chống trùng lịch</h3>
-            <p>Nhập biển số xe, khung giờ vào/ra dự kiến. Hệ thống tự động kiểm tra chống trùng lịch và khóa PCCC tầng hầm B1.</p>
+            <p>Chọn từ phương tiện đã lưu hoặc nhập biển số. Hệ thống tự kiểm tra trùng lịch và khóa PCCC tầng hầm B1.</p>
           </li>
           <li class="step">
             <span class="step-num num">3</span>
             <i data-icon="qr-code" data-size="20"></i>
-            <h3>Sinh mã vé QR định danh</h3>
-            <p>Mã vé QR định danh duy nhất được sinh tức thì trên trình duyệt ngay sau khi xác nhận đặt chỗ.</p>
+            <h3>Nhận vé QR &amp; quản lý linh hoạt</h3>
+            <p>Mã vé QR định danh hiển thị tức thì. Bạn có thể chủ động gia hạn thêm giờ hoặc hủy lịch trước giờ hẹn.</p>
           </li>
           <li class="step">
             <span class="step-num num">4</span>
             <i data-icon="ticket" data-size="20"></i>
-            <h3>Quét Camera QR &amp; Tính phí tự động</h3>
-            <p>Tại cổng kiểm soát, camera quét mã QR và hệ thống tự động tính phí theo đơn giá khu, phụ phí quá giờ 1.5x và điện sạc EV.</p>
+            <h3>Quét QR tại cổng &amp; lưu hóa đơn</h3>
+            <p>Camera cổng quét mã QR tự động tính phí đỗ và điện sạc EV; hóa đơn được lưu ngay trong lịch sử cá nhân.</p>
           </li>
         </ol>
       </div>
     </section>
 
-    <!-- 6. 04 / HỖ TRỢ 24/7 -->
-    <section id="ho-tro-247" class="section section-subtle" aria-labelledby="support-title">
+    <!-- 7. 05 / HỖ TRỢ 24/7 -->
+    <section id="ho-tro-247" class="section" aria-labelledby="support-title">
       <div class="container support-grid">
         <div>
-          <p class="section-index">04 / HỖ TRỢ 24/7</p>
+          <p class="section-index">05 / HỖ TRỢ 24/7</p>
           <h2 id="support-title">Cần hỗ trợ khi đang ở bãi?</h2>
           <p class="section-desc">Đội ngũ trực cổng và kỹ thuật trạm sạc hỗ trợ suốt 24 giờ.</p>
 
@@ -414,12 +568,16 @@
             <p>Không. Theo quy định an toàn PCCC, Tầng hầm B1 (Zone TH) chỉ nhận phương tiện chạy xăng. Ô tô điện và xe máy điện đặt chỗ tại Zone EV có vách ngăn PCCC và 12 trụ sạc VinFast riêng.</p>
           </details>
           <details>
+            <summary>Tôi có thể hủy hoặc gia hạn lịch đặt chỗ trước giờ hẹn không? <i data-icon="chevron-down"></i></summary>
+            <p>Có. Vào mục "Lịch đặt chỗ &amp; Vé QR" trên thanh tài khoản để gia hạn thêm +1h, +2h, +3h hoặc hủy lịch trước khi check-in. Ô đỗ sẽ được giải phóng ngay khi hủy.</p>
+          </details>
+          <details>
             <summary>Gói vé tháng cố định chỗ có bị người khác đặt trùng không? <i data-icon="chevron-down"></i></summary>
             <p>Không. Khi bạn đăng ký gói vé tháng (1, 3, 6 hoặc 12 tháng), vị trí ô đỗ đó được khóa cố định theo biển số xe của bạn trong suốt kỳ hạn hiệu lực.</p>
           </details>
           <details>
             <summary>Lấy xe trễ hơn khung giờ đã đặt tính phí thế nào? <i data-icon="chevron-down"></i></summary>
-            <p>Hệ thống miễn phí 15 phút ân hạn đầu tiên. Phần thời gian vượt sau 15 phút ân hạn được tính phụ phí bằng 1.5 lần đơn giá của phân khu đang đỗ.</p>
+            <p>Hệ thống miễn phí 15 phút ân hạn đầu tiên. Phần thời gian vượt sau 15 phút ân hạn được tính phụ phí theo hệ số quá giờ (mặc định 1.5 lần đơn giá phân khu).</p>
           </details>
         </div>
       </div>
@@ -442,8 +600,8 @@
         <h4>Chức năng</h4>
         <ul>
           <li><a href="#so-do-bai-xe">Sơ đồ 150 vị trí đỗ</a></li>
+          <li><a href="#bang-gia">Bảng giá gửi &amp; sạc EV</a></li>
           <li><a href="#goi-ve-thang">Gói vé tháng cố định chỗ</a></li>
-          <li><a href="#cach-thuc-hoat-dong">Quy trình đặt chỗ QR</a></li>
         </ul>
       </div>
       <div>
@@ -466,13 +624,13 @@
     </div>
   </footer>
 
-  <!-- MODAL ĐẶT CHỖ TRỰC TUYẾN & VÉ QR (US07, US08, US28) -->
+  <!-- MODAL ĐA NĂNG (Đặt chỗ, Vé QR, Chi tiết ô, Phương tiện, Lịch sử & Hóa đơn, Thông báo) -->
   <dialog id="info-dialog" class="dialog" aria-labelledby="info-dialog-title">
     <div class="dialog-inner">
       <header class="dialog-head">
         <div>
-          <p class="section-index" id="info-dialog-kicker">ĐẶT CHỖ TRỰC TUYẾN</p>
-          <h3 id="info-dialog-title">Chi tiết đặt chỗ</h3>
+          <p class="section-index" id="info-dialog-kicker">SMARTPARK</p>
+          <h3 id="info-dialog-title">Chi tiết</h3>
         </div>
         <button type="button" class="icon-btn" data-close aria-label="Đóng hộp thoại"><i data-icon="x" data-size="18"></i></button>
       </header>
