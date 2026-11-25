@@ -350,7 +350,7 @@
         alertBox.classList.add('is-visible');
       }
 
-      form?.addEventListener('submit', (e) => {
+      form?.addEventListener('submit', async (e) => {
         e.preventDefault();
         alertBox.classList.remove('is-visible');
 
@@ -367,32 +367,32 @@
         if (!password || password.length < 6) return showError('Mật khẩu cần có tối thiểu 6 ký tự.');
         if (password !== confirmPw) return showError('Mật khẩu xác nhận không khớp. Vui lòng nhập lại.');
 
-        const reserved = ['admin', 'manager', 'gate_staff', 'accountant', 'technician', 'customer'];
-        if (reserved.includes(username.toLowerCase())) {
-          return showError('Tên đăng nhập này đã thuộc hệ thống mẫu. Vui lòng chọn tên khác.');
-        }
+        const submitBtn = form.querySelector('button[type="submit"]');
+        if (submitBtn) submitBtn.disabled = true;
 
-        let list = [];
         try {
-          list = JSON.parse(localStorage.getItem('smartpark_registered_users') || '[]');
-        } catch {}
-
-        if (list.some((u) => u.username.toLowerCase() === username.toLowerCase())) {
-          return showError('Tên đăng nhập này đã được đăng ký trước đó.');
+          const res = await fetch('/api/users', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              username,
+              password,
+              fullName,
+              phone,
+              email: `${username.toLowerCase()}@@smartpark.vn`,
+              role: 'CUSTOMER'
+            })
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            return showError(data.message || 'Không thể đăng ký tài khoản. Tên đăng nhập có thể đã tồn tại.');
+          }
+          window.location.href = `/Account/Login?registered=1&username=${encodeURIComponent(username.toLowerCase())}`;
+        } catch {
+          showError('Không thể kết nối máy chủ để đăng ký tài khoản. Vui lòng thử lại.');
+        } finally {
+          if (submitBtn) submitBtn.disabled = false;
         }
-
-        list.push({
-          username,
-          fullName,
-          gender,
-          phone,
-          password,
-          role: 'CUSTOMER',
-          createdAt: new Date().toISOString()
-        });
-        localStorage.setItem('smartpark_registered_users', JSON.stringify(list));
-
-        window.location.href = `/Account/Login?registered=1&username=${encodeURIComponent(username)}`;
       });
     })();
   </script>

@@ -416,12 +416,12 @@
       };
 
       const DEMO_ACCOUNTS = {
-        admin:      { username: 'admin',      password: '123456', role: 'ADMIN',      roleLabel: 'Quản Trị Viên', fullName: 'Nguyễn Phước Sang (Admin)',       target: '/Admin' },
-        manager:    { username: 'manager',    password: '123456', role: 'MANAGER',    roleLabel: 'Quản Lý Ca',    fullName: 'Võ Việt Thắng (Quản Lý Ca)',      target: '/Workspace/manager' },
-        gate_staff: { username: 'gate_staff', password: '123456', role: 'GATE_STAFF', roleLabel: 'NV Trực Cổng',  fullName: 'Đoàn Tiến Đạt (NV Trực Cổng)',    target: '/Gate' },
-        accountant: { username: 'accountant', password: '123456', role: 'ACCOUNTANT', roleLabel: 'Kế Toán',       fullName: 'Lê Thị Thu Ngân (Kế Toán)',        target: '/Workspace/accountant' },
-        technician: { username: 'technician', password: '123456', role: 'TECHNICIAN', roleLabel: 'Kỹ Thuật Viên', fullName: 'Trần Kỹ Thuật (Kỹ Thuật Viên)',   target: '/Workspace/technician' },
-        customer:   { username: 'customer',   password: '123456', role: 'CUSTOMER',   roleLabel: 'Khách Hàng',    fullName: 'Phạm Minh Khách (Khách Hàng)',    target: '/?login=1' }
+        admin:      { username: 'admin',      password: '123456', role: 'ADMIN',      roleLabel: 'Quản Trị Viên', fullName: 'Nguyễn Phước Sang', target: '/Admin' },
+        manager:    { username: 'manager',    password: '123456', role: 'MANAGER',    roleLabel: 'Quản Lý Ca',    fullName: 'Võ Việt Thắng',     target: '/Workspace/manager' },
+        gate_staff: { username: 'gate_staff', password: '123456', role: 'GATE_STAFF', roleLabel: 'NV Trực Cổng',  fullName: 'Đoàn Tiến Đạt',     target: '/Gate' },
+        accountant: { username: 'accountant', password: '123456', role: 'ACCOUNTANT', roleLabel: 'Kế Toán',       fullName: 'Lê Thị Thu Ngân',   target: '/Workspace/accountant' },
+        technician: { username: 'technician', password: '123456', role: 'TECHNICIAN', roleLabel: 'Kỹ Thuật Viên', fullName: 'Trần Kỹ Thuật',     target: '/Workspace/technician' },
+        customer:   { username: 'customer',   password: '123456', role: 'CUSTOMER',   roleLabel: 'Khách Hàng',    fullName: 'Phạm Minh Khách',   target: '/?login=1' }
       };
 
       const userInput = document.getElementById('login-username');
@@ -474,6 +474,21 @@
         });
       });
 
+      const SERVER_BOOT_ID = '@(ViewBag.ServerBootId ?? "")';
+      function saveSessionBootId() {
+        try { if (SERVER_BOOT_ID) localStorage.setItem('smartpark_boot_id', SERVER_BOOT_ID); } catch {}
+      }
+
+      // Xóa sạch phiên đăng nhập cũ khi người dùng bấm nút "Đăng xuất" từ bất kỳ trang nào
+      try {
+        const qParams = new URLSearchParams(window.location.search);
+        if (qParams.get('logout') === '1') {
+          localStorage.removeItem('smartpark_auth_user');
+          localStorage.removeItem('smartpark_boot_id');
+          try { window.history.replaceState({}, document.title, window.location.pathname); } catch {}
+        }
+      } catch {}
+
       // Handle Login Submit (Synced with Server /api/users for US32 role & lock state)
       document.getElementById('login-form')?.addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -511,6 +526,7 @@
                 role: svUser.role,
                 roleLabel: roleInfo.label
               }));
+              saveSessionBootId();
               window.location.href = roleInfo.target;
               return;
             }
@@ -531,6 +547,7 @@
             role: acct.role,
             roleLabel: acct.roleLabel
           }));
+          saveSessionBootId();
           window.location.href = acct.target;
           return;
         }
@@ -550,12 +567,13 @@
           }
           localStorage.setItem('smartpark_auth_user', JSON.stringify({
             username: foundCustom.username,
-            fullName: `${foundCustom.fullName} (Khách Hàng)`,
+            fullName: foundCustom.fullName,
             roleLabel: 'Khách Hàng',
             gender: foundCustom.gender,
             phone: foundCustom.phone,
             role: 'CUSTOMER'
           }));
+          saveSessionBootId();
           window.location.href = '/?login=1';
           return;
         }
