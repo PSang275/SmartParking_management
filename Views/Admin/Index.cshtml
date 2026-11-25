@@ -10,7 +10,10 @@
         users = Model.Users,
         sessions = Model.Sessions,
         bookings = Model.Bookings,
-        monthlyPasses = Model.MonthlyPasses
+        monthlyPasses = Model.MonthlyPasses,
+        auditLogs = Model.AuditLogs,
+        vouchers = Model.Vouchers,
+        pricing = Model.Pricing
     });
 }
 <!DOCTYPE html>
@@ -18,7 +21,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SmartPark Admin — Trung tâm Quản trị Hệ thống &amp; Phân quyền 6 Vai trò</title>
+  <title>SmartPark Admin — Trung tâm Quản trị Hệ thống &amp; Tài khoản</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
@@ -45,21 +48,27 @@
 
         <button type="button" class="nav-item" data-tab-btn="users">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-          <span>Tài khoản &amp; 6 Vai trò</span>
+          <span>Tài khoản &amp; Vai trò</span>
           <span class="nav-badge num" id="nav-users-badge">@Model.Users.Count</span>
         </button>
 
         <button type="button" class="nav-item" data-tab-btn="zones">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></svg>
-          <span>4 Phân khu Bãi xe</span>
+          <span>4 Phân khu, Giá &amp; Voucher</span>
+        </button>
+
+        <button type="button" class="nav-item" data-tab-btn="audit">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></svg>
+          <span>Nhật ký Hệ thống</span>
+          <span class="nav-badge num" id="nav-audit-badge">@Model.AuditLogs.Count</span>
         </button>
 
         <div class="sidebar-divider"></div>
         <div class="sidebar-section-label">Điều hướng vai trò</div>
 
-        <a href="/Account/Login" class="nav-item">
+        <a href="/Account/Login?logout=1" class="nav-item">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
-          <span>Đổi vai trò / Đăng xuất</span>
+          <span>Đăng xuất</span>
         </a>
       </nav>
 
@@ -84,10 +93,13 @@
         <div class="header-actions">
           <a href="/Account/Login" class="btn btn-outline" id="header-user-btn">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-            <span id="header-user-label">Nguyễn Phước Sang (Admin)</span>
+            <span id="header-user-label">Nguyễn Phước Sang</span>
           </a>
         </div>
       </header>
+
+      <!-- CẢNH BÁO SỨC CHỨA PHÂN KHU >= 85% -->
+      <section id="admin-capacity-alert" hidden style="margin-bottom:14px;padding:12px 16px;border-radius:10px;border:1px solid #FECACA;background:#FEF2F2;color:#B91C1C;font-size:13.5px;font-weight:600;"></section>
 
       <!-- 2. 4 KPI METRIC CARDS ROW -->
       <section class="kpi-grid" aria-label="Chỉ số tổng quan bãi xe">
@@ -132,7 +144,7 @@
             </span>
           </div>
           <div class="kpi-value kpi-value-blue num" id="kpi-users-count">@Model.Users.Count</div>
-          <div class="kpi-sub num" id="kpi-users-sub">6 vai trò phân quyền • @Model.MonthlyPasses.Count vé tháng</div>
+          <div class="kpi-sub num" id="kpi-users-sub">6 vai trò hệ thống • @Model.MonthlyPasses.Count vé tháng</div>
         </article>
       </section>
 
@@ -185,13 +197,13 @@
         </div>
       </div>
 
-      <!-- ================= TAB 2: QUẢN LÝ DANH SÁCH TÀI KHOẢN & PHÂN QUYỀN (CHỈ 1 ADMIN DUY NHẤT) ================= -->
+      <!-- ================= TAB 2: QUẢN LÝ DANH SÁCH TÀI KHOẢN & XEM VAI TRÒ ================= -->
       <div id="tab-panel-users" data-tab-panel="users" hidden>
-        <!-- Form Tạo tài khoản mới & Cấp quyền (Không có quyền ADMIN) -->
+        <!-- Form Tạo tài khoản mới (Không có quyền ADMIN) -->
         <section class="card-panel" style="margin-bottom: 18px;">
           <div class="card-panel-head">
             <div>
-              <h2>Tạo Tài khoản Người dùng &amp; Cấp quyền Vai trò</h2>
+              <h2>Tạo Tài khoản Người dùng mới</h2>
               <p>Thêm mới tài khoản nhân sự hoặc khách hàng (Hệ thống chỉ duy nhất 01 Quản trị viên Admin)</p>
             </div>
           </div>
@@ -219,7 +231,7 @@
                 <input type="email" id="au-email" class="input-control" placeholder="VD: nam.gate@smartpark.vn">
               </div>
               <div class="form-group">
-                <label class="form-label" for="au-role">Vai trò phân quyền *</label>
+                <label class="form-label" for="au-role">Vai trò tài khoản *</label>
                 <select id="au-role" class="select-control">
                   <option value="MANAGER">MANAGER — Quản lý ca trực (/Workspace/manager)</option>
                   <option value="GATE_STAFF" selected>GATE_STAFF — Nhân viên trực cổng (/Gate)</option>
@@ -233,19 +245,18 @@
             <div style="display:flex; justify-content:flex-end;">
               <button type="submit" class="btn btn-primary">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></svg>
-                <span>Tạo Tài khoản &amp; Cấp quyền</span>
+                <span>Tạo Tài khoản mới</span>
               </button>
             </div>
           </form>
         </section>
 
-        <!-- Bảng Danh sách Tài khoản Người dùng & Thay đổi Phân quyền / Khóa tài khoản (US32) -->
-        <!-- Bảng Danh sách Tài khoản Người dùng (Dữ liệu thật) -->
+        <!-- Bảng Danh sách Tài khoản Người dùng (Xem vai trò, Khóa/Xóa tài khoản) -->
         <section class="card-panel">
           <div class="card-panel-head">
             <div>
-              <h2>Danh sách Tài khoản Người dùng &amp; Điều chỉnh Phân quyền Trực tiếp</h2>
-              <p>Đổi vai trò (không cho phép gán ADMIN thứ 2), khóa/mở khóa hoặc xóa tài khoản trực tiếp trên bảng</p>
+              <h2>Danh sách Tài khoản Người dùng</h2>
+              <p>Xem thông tin tài khoản, vai trò, khóa/mở khóa hoặc xóa tài khoản trực tiếp trên bảng</p>
             </div>
             <div style="display:flex; align-items:center; gap:10px;">
               <label class="sr-only" for="user-role-filter">Lọc theo vai trò</label>
@@ -267,9 +278,10 @@
                 <tr>
                   <th>ID</th>
                   <th>Tên đăng nhập</th>
+                  <th>Mật khẩu</th>
                   <th>Họ và tên</th>
                   <th>Số điện thoại</th>
-                  <th>Phân quyền Vai trò (Đổi trực tiếp)</th>
+                  <th>Vai trò</th>
                   <th>Trạng thái</th>
                   <th>Thao tác quản trị</th>
                 </tr>
@@ -280,38 +292,171 @@
         </section>
       </div>
 
-      <!-- ================= TAB 3: DANH MỤC 4 PHÂN KHU BÃI XE (US01) ================= -->
+      <!-- ================= TAB 3: CẤU HÌNH BẢNG GIÁ & 4 PHÂN KHU BÃI XE ================= -->
       <div id="tab-panel-zones" data-tab-panel="zones" hidden>
+        <!-- Cấu hình Biểu phí Điện EV & Phụ phí -->
+        <section class="card-panel" style="margin-bottom: 18px;">
+          <div class="card-panel-head">
+            <div>
+              <h2>Cấu hình Biểu phí Điện sạc EV &amp; Phụ phí Toàn bãi</h2>
+              <p>Thay đổi áp dụng ngay lập tức cho bảng giá công khai và bộ tính phí Check-out tại cổng</p>
+            </div>
+          </div>
+
+          <form id="admin-pricing-form" class="form-stack" novalidate>
+            <div style="display:grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap:12px;">
+              <div class="form-group">
+                <label class="form-label" for="cfg-ev-kwh">Đơn giá điện EV (đ/kWh)</label>
+                <input type="number" id="cfg-ev-kwh" class="input-control num" step="100" min="1000" value="@Model.Pricing.EvKwhRate" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="cfg-idle-fee">Phí chiếm trụ (đ/phút)</label>
+                <input type="number" id="cfg-idle-fee" class="input-control num" step="100" min="0" value="@Model.Pricing.ChargerIdleFeePerMin" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="cfg-overtime-mult">Hệ số quá giờ (x lần)</label>
+                <input type="number" id="cfg-overtime-mult" class="input-control num" step="0.1" min="1.0" max="5.0" value="@Model.Pricing.OvertimeMultiplier.ToString(System.Globalization.CultureInfo.InvariantCulture)" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="cfg-bike-block">Giá xe máy / 4h (đ)</label>
+                <input type="number" id="cfg-bike-block" class="input-control num" step="500" min="1000" value="@Model.Pricing.MotorbikeBlockRate" required>
+              </div>
+            </div>
+            <div style="display:flex; justify-content:flex-end;">
+              <button type="submit" class="btn btn-primary">
+                <span>Lưu cấu hình biểu phí EV &amp; Phụ phí</span>
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Quản lý & Cập nhật 4 Phân khu Bãi xe -->
         <section class="card-panel">
           <div class="card-panel-head">
             <div>
-              <h2>Danh mục 4 Phân khu Bãi xe (150 Ô đỗ &amp; 12 Trụ sạc EV)</h2>
+              <h2>Danh mục &amp; Cấu hình 4 Phân khu Bãi xe (150 Ô đỗ)</h2>
+              <p>Chỉnh sửa trực tiếp đơn giá giờ, giá qua đêm, sức chứa, mô tả kỹ thuật và bật/tắt trạng thái từng phân khu</p>
             </div>
           </div>
+
+          <div class="data-table-wrap">
+            <table class="data-table" aria-label="Bảng cấu hình 4 phân khu bãi xe">
+              <thead>
+                <tr>
+                  <th>Mã &amp; Tên Phân Khu</th>
+                  <th>Đơn giá Giờ (đ)</th>
+                  <th>Giá Qua Đêm (đ)</th>
+                  <th>Sức chứa</th>
+                  <th>Mô tả Kỹ thuật &amp; Quy định PCCC</th>
+                  <th>Trạng thái</th>
+                  <th>Lưu</th>
+                </tr>
+              </thead>
+              <tbody id="admin-zones-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Quản lý Mã Ưu đãi / Voucher -->
+        <section class="card-panel" style="margin-top: 18px;">
+          <div class="card-panel-head">
+            <div>
+              <h2>Quản lý Mã Ưu đãi / Voucher Khách hàng</h2>
+              <p>Tạo và bật/tắt mã giảm giá áp dụng trực tiếp khi khách đăng ký Gói vé tháng cố định chỗ</p>
+            </div>
+          </div>
+
+          <form id="admin-voucher-form" class="form-stack" style="margin-bottom:14px;" novalidate>
+            <div style="display:grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap:10px; align-items:end;">
+              <div class="form-group">
+                <label class="form-label" for="vc-code">Mã Voucher *</label>
+                <input type="text" id="vc-code" class="input-control num" placeholder="VD: EV25OFF" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="vc-title">Tên chương trình *</label>
+                <input type="text" id="vc-title" class="input-control" placeholder="Giảm 25% khách EV" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="vc-pct">Giảm (%) *</label>
+                <input type="number" id="vc-pct" class="input-control num" min="5" max="50" value="15" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="vc-target">Phạm vi áp dụng</label>
+                <select id="vc-target" class="select-control">
+                  <option value="ALL">Tất cả phân khu</option>
+                  <option value="EV">Chỉ Khu Xe Điện (EV)</option>
+                  <option value="MONTHLY_PASS">Chỉ Gói vé tháng</option>
+                </select>
+              </div>
+              <button type="submit" class="btn btn-primary" style="height:44px;">Tạo Mã Ưu đãi</button>
+            </div>
+          </form>
 
           <div class="data-table-wrap">
             <table class="data-table">
               <thead>
                 <tr>
-                  <th>Mã Khu</th>
-                  <th>Tên Phân Khu</th>
-                  <th>Đơn giá Giờ</th>
-                  <th>Giá Qua Đêm</th>
-                  <th>Mô tả Kỹ thuật &amp; Quy định PCCC</th>
+                  <th>Mã Voucher</th>
+                  <th>Chương trình ưu đãi</th>
+                  <th>Mức giảm</th>
+                  <th>Phạm vi</th>
+                  <th>Lượt dùng</th>
+                  <th>Trạng thái</th>
+                  <th>Thao tác</th>
                 </tr>
               </thead>
-              <tbody>
-                @foreach (var z in Model.Zones)
-                {
-                  <tr>
-                    <td><span class="plate-pill">@z.ZoneCode</span></td>
-                    <td><strong>@z.ZoneName</strong></td>
-                    <td class="num"><strong>@z.HourlyRate.ToString("N0") đ/giờ</strong></td>
-                    <td class="num">@z.OvernightRate.ToString("N0") đ</td>
-                    <td>@z.Description</td>
-                  </tr>
-                }
-              </tbody>
+              <tbody id="admin-vouchers-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <!-- ================= TAB 4: NHẬT KÝ HOẠT ĐỘNG HỆ THỐNG (AUDIT LOG) ================= -->
+      <div id="tab-panel-audit" data-tab-panel="audit" hidden>
+        <section class="card-panel">
+          <div class="card-panel-head">
+            <div>
+              <h2>Nhật ký Hoạt động Hệ thống (Audit Log)</h2>
+              <p>Truy vết tự động mọi thao tác nhạy cảm: cấu hình bảng giá, quản lý tài khoản, thu phí cổng, bảo trì &amp; điều phối sự cố</p>
+            </div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <input type="search" id="audit-search" class="input-control" style="height:38px;width:210px;" placeholder="Tìm người dùng, ô, mã...">
+              <select id="audit-role-filter" class="select-control" style="height:38px;min-width:155px;">
+                <option value="ALL">Tất cả 6 vai trò</option>
+                <option value="ADMIN">ADMIN</option>
+                <option value="MANAGER">MANAGER</option>
+                <option value="GATE_STAFF">GATE_STAFF</option>
+                <option value="TECHNICIAN">TECHNICIAN</option>
+                <option value="ACCOUNTANT">ACCOUNTANT</option>
+                <option value="CUSTOMER">CUSTOMER</option>
+              </select>
+              <select id="audit-cat-filter" class="select-control" style="height:38px;min-width:165px;">
+                <option value="ALL">Mọi nhóm thao tác</option>
+                <option value="PRICING">Bảng giá &amp; Voucher</option>
+                <option value="USER">Tài khoản &amp; Quyền</option>
+                <option value="GATE">Cổng vào/ra &amp; Thu phí</option>
+                <option value="MAINTENANCE">Bảo trì &amp; Trụ EV</option>
+                <option value="INCIDENT">Điều phối Sự cố</option>
+                <option value="HANDOVER">Chốt ca &amp; Bàn giao</option>
+                <option value="BOOKING">Đặt chỗ &amp; Vé tháng</option>
+              </select>
+              <button type="button" class="btn btn-outline" id="btn-refresh-audit" style="height:38px;">Làm mới</button>
+            </div>
+          </div>
+
+          <div class="data-table-wrap">
+            <table class="data-table" aria-label="Bảng nhật ký hoạt động hệ thống">
+              <thead>
+                <tr>
+                  <th>Thời gian</th>
+                  <th>Người thực hiện</th>
+                  <th>Vai trò</th>
+                  <th>Hành động</th>
+                  <th>Đối tượng</th>
+                  <th>Chi tiết thay đổi</th>
+                </tr>
+              </thead>
+              <tbody id="admin-audit-tbody"></tbody>
             </table>
           </div>
         </section>
