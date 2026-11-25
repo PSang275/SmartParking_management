@@ -10,6 +10,9 @@ public class Booking
     [JsonPropertyName("booking_code")]
     public string BookingCode { get; set; } = string.Empty;
 
+    [JsonPropertyName("card_uid")]
+    public string? CardUid { get; set; }
+
     [JsonPropertyName("user_id")]
     public long? UserId { get; set; }
 

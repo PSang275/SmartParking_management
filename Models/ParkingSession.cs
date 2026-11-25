@@ -10,6 +10,12 @@ public class ParkingSession
     [JsonPropertyName("qr_token")]
     public string QrToken { get; set; } = string.Empty;
 
+    [JsonPropertyName("card_uid")]
+    public string? CardUid { get; set; }
+
+    [JsonPropertyName("is_monthly_pass")]
+    public bool IsMonthlyPass { get; set; }
+
     [JsonPropertyName("booking_id")]
     public long? BookingId { get; set; }
 
@@ -36,6 +42,18 @@ public class ParkingSession
 
     [JsonPropertyName("duration_hours")]
     public decimal DurationHours { get; set; }
+
+    [JsonPropertyName("base_fee")]
+    public int BaseFee { get; set; }
+
+    [JsonPropertyName("overtime_fee")]
+    public int OvertimeFee { get; set; }
+
+    [JsonPropertyName("ev_charging_fee")]
+    public int EvChargingFee { get; set; }
+
+    [JsonPropertyName("idle_fee")]
+    public int IdleFee { get; set; }
 
     [JsonPropertyName("fee_amount")]
     public int FeeAmount { get; set; }

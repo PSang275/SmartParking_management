@@ -10,6 +10,9 @@ public class MonthlyPass
     [JsonPropertyName("pass_code")]
     public string PassCode { get; set; } = string.Empty;
 
+    [JsonPropertyName("card_uid")]
+    public string? CardUid { get; set; }
+
     [JsonPropertyName("customer_name")]
     public string CustomerName { get; set; } = string.Empty;
 
