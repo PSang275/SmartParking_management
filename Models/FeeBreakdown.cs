@@ -7,6 +7,15 @@ public class FeeBreakdown
     [JsonPropertyName("qr_token")]
     public string QrToken { get; set; } = string.Empty;
 
+    [JsonPropertyName("card_uid")]
+    public string? CardUid { get; set; }
+
+    [JsonPropertyName("is_monthly_pass")]
+    public bool IsMonthlyPass { get; set; }
+
+    [JsonPropertyName("has_booking")]
+    public bool HasBooking { get; set; }
+
     [JsonPropertyName("license_plate")]
     public string LicensePlate { get; set; } = string.Empty;
 

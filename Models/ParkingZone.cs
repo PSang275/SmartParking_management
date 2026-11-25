@@ -22,6 +22,12 @@ public class ParkingZone
     [JsonPropertyName("overnight_rate")]
     public int OvernightRate { get; set; } = 100000;
 
+    [JsonPropertyName("capacity")]
+    public int Capacity { get; set; }
+
+    [JsonPropertyName("is_active")]
+    public bool IsActive { get; set; } = true;
+
     [JsonPropertyName("description")]
     public string? Description { get; set; }
 
