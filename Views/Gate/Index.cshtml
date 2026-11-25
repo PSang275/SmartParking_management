@@ -7,7 +7,13 @@
         zones = Model.Zones,
         slots = Model.Slots,
         bookings = Model.Bookings,
-        sessions = Model.Sessions
+        monthlyPasses = Model.MonthlyPasses,
+        sessions = Model.Sessions,
+        incidents = Model.Incidents,
+        shiftHandovers = Model.ShiftHandovers,
+        shiftAssignments = Model.ShiftAssignments,
+        users = Model.Users,
+        pricing = Model.Pricing
     });
 }
 <!DOCTYPE html>
@@ -15,7 +21,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Trạm Kiểm Soát Cổng — Quét Camera QR &amp; Tính Phí Check-out Tự Động | SmartPark</title>
+  <title>Trạm Kiểm Soát Cổng — Quét QR, Check-in/Out &amp; Thu Phí | SmartPark</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
@@ -78,410 +84,347 @@
       align-items: center;
       justify-content: space-between;
       gap: 16px;
+      flex-wrap: wrap;
       border-bottom: 1px solid rgba(255, 255, 255, 0.12);
     }
-    .gate-brand {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-    }
+    .gate-brand { display: flex; align-items: center; gap: 14px; }
     .gate-mark {
-      width: 38px;
-      height: 38px;
-      border-radius: 9px;
-      background: var(--blue-600);
-      color: #FFFFFF;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 800;
-      font-size: 17px;
+      width: 38px; height: 38px; border-radius: 9px;
+      background: var(--blue-600); color: #FFFFFF;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 17px;
     }
-    .gate-title {
-      font-size: 16px;
-      font-weight: 700;
-      letter-spacing: -0.01em;
-    }
-    .gate-sub {
-      font-size: 12.5px;
-      color: rgba(255, 255, 255, 0.72);
-    }
+    .gate-title { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
+    .gate-sub { font-size: 12.5px; color: rgba(255, 255, 255, 0.72); }
 
     .gate-telemetry-bar {
-      display: flex;
-      align-items: center;
-      gap: 16px;
+      display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
       background: rgba(255, 255, 255, 0.06);
       border: 1px solid rgba(255, 255, 255, 0.14);
-      padding: 8px 16px;
-      border-radius: 999px;
-      font-size: 12.5px;
-      color: rgba(255, 255, 255, 0.9);
+      padding: 8px 16px; border-radius: 999px;
+      font-size: 12.5px; color: rgba(255, 255, 255, 0.9);
     }
     .status-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: #10B981;
-      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25);
+      width: 8px; height: 8px; border-radius: 50%;
+      background: #10B981; box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25);
     }
 
-    .gate-user-actions {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
+    .gate-user-actions { display: flex; align-items: center; gap: 10px; }
     .staff-pill {
-      height: 38px;
-      padding: 0 14px;
-      border-radius: 8px;
-      background: rgba(255, 255, 255, 0.09);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      font-size: 13px;
-      font-weight: 600;
-      color: #FFFFFF;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
+      height: 38px; padding: 0 14px; border-radius: 8px;
+      background: rgba(255, 255, 255, 0.09); border: 1px solid rgba(255, 255, 255, 0.18);
+      font-size: 13px; font-weight: 600; color: #FFFFFF;
+      display: inline-flex; align-items: center; gap: 8px;
     }
     .btn-logout {
-      height: 38px;
-      padding: 0 14px;
-      border-radius: 8px;
-      background: transparent;
-      border: 1px solid rgba(255, 255, 255, 0.24);
-      color: #FFFFFF;
-      font-size: 13px;
-      font-weight: 600;
-      text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
+      height: 38px; padding: 0 14px; border-radius: 8px;
+      background: transparent; border: 1px solid rgba(255, 255, 255, 0.24);
+      color: #FFFFFF; font-size: 13px; font-weight: 600; text-decoration: none;
+      display: inline-flex; align-items: center; gap: 6px;
       transition: background 0.16s ease;
     }
     .btn-logout:hover { background: rgba(255, 255, 255, 0.12); }
 
     /* Main 2-Column Gate Console */
     .gate-console {
-      max-width: 1380px;
-      width: 100%;
-      margin: 0 auto;
-      padding: 24px 28px 40px;
-      display: grid;
-      grid-template-columns: 480px minmax(0, 1fr);
-      gap: 24px;
-      align-items: start;
+      max-width: 1420px; width: 100%; margin: 0 auto;
+      padding: 22px 28px 40px;
+      display: grid; grid-template-columns: 450px minmax(0, 1fr);
+      gap: 22px; align-items: start;
     }
 
     .console-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      overflow: hidden;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); overflow: hidden;
       box-shadow: 0 4px 16px rgba(8, 23, 46, 0.04);
     }
     .console-card-head {
-      background: var(--navy-900);
-      color: #FFFFFF;
-      padding: 16px 20px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
+      background: var(--navy-900); color: #FFFFFF;
+      padding: 15px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
     }
     .console-card-head h2 {
-      font-size: 15px;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      gap: 8px;
+      font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px;
     }
     .role-chip {
-      padding: 4px 10px;
-      border-radius: 6px;
-      background: rgba(255, 255, 255, 0.12);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      color: #DBEAFE;
-      font-size: 11.5px;
-      font-weight: 600;
+      padding: 4px 10px; border-radius: 6px;
+      background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #DBEAFE; font-size: 11.5px; font-weight: 600; white-space: nowrap;
     }
-    .console-card-body {
-      padding: 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
+    .console-card-body { padding: 20px; display: flex; flex-direction: column; gap: 16px; }
 
-    /* Camera QR Viewfinder (US21) */
+    /* Mode Tabs on Right Console */
+    .gate-tabs {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px; padding: 12px 16px;
+      background: var(--subtle); border-bottom: 1px solid var(--border);
+    }
+    .gate-tab-btn {
+      min-height: 42px; padding: 8px 10px; border-radius: 8px;
+      border: 1px solid transparent; background: transparent;
+      color: var(--text-2); font-family: var(--font); font-size: 13px; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .gate-tab-btn:hover { background: var(--surface); color: var(--navy-900); }
+    .gate-tab-btn.is-active {
+      background: var(--navy-900); color: #FFFFFF; border-color: var(--navy-900);
+    }
+    .tab-badge {
+      padding: 1px 6px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      background: rgba(37, 99, 235, 0.14); color: var(--blue-700);
+    }
+    .gate-tab-btn.is-active .tab-badge { background: rgba(255, 255, 255, 0.2); color: #FFFFFF; }
+
+    /* Camera QR Viewfinder */
     .camera-stage {
-      background: var(--navy-950);
-      border: 1px solid var(--navy-800);
-      border-radius: var(--radius);
-      overflow: hidden;
-      position: relative;
-      aspect-ratio: 16 / 10;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      background: var(--navy-950); border: 1px solid var(--navy-800);
+      border-radius: var(--radius); overflow: hidden; position: relative;
+      aspect-ratio: 16 / 10; display: flex; align-items: center; justify-content: center;
       color: rgba(255, 255, 255, 0.78);
     }
-    .camera-video {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
+    .camera-video { width: 100%; height: 100%; object-fit: cover; display: block; }
     .camera-overlay {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      position: absolute; inset: 0; pointer-events: none;
+      display: flex; align-items: center; justify-content: center;
     }
     .scan-reticle {
-      width: 180px;
-      height: 180px;
-      border: 2px solid rgba(59, 130, 246, 0.85);
-      border-radius: 14px;
+      width: 170px; height: 170px;
+      border: 2px solid rgba(59, 130, 246, 0.85); border-radius: 14px;
       box-shadow: 0 0 0 999px rgba(8, 23, 46, 0.38);
-      position: relative;
     }
     .camera-placeholder {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 10px;
-      padding: 24px;
-      text-align: center;
-      font-size: 13px;
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+      padding: 20px; text-align: center; font-size: 13px;
     }
-    .camera-controls {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
+    .camera-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
-    /* Form Controls (44px min touch target) */
-    .field-group {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .field-label {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text);
-    }
+    /* Form Controls */
+    .field-group { display: flex; flex-direction: column; gap: 6px; }
+    .field-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .field-label { font-size: 13px; font-weight: 600; color: var(--text); }
     .field-input, .field-select {
-      width: 100%;
-      height: 44px;
-      padding: 0 12px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
-      font-size: 14px;
-      font-family: var(--font);
+      width: 100%; height: 44px; padding: 0 12px;
+      border-radius: 8px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text);
+      font-size: 14px; font-family: var(--font);
       transition: border-color 0.16s ease, box-shadow 0.16s ease;
     }
     .field-input:focus, .field-select:focus {
-      outline: none;
-      border-color: var(--blue-600);
+      outline: none; border-color: var(--blue-600);
       box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
     }
 
     .btn {
-      height: 44px;
-      padding: 0 16px;
-      border-radius: 8px;
-      border: 1px solid transparent;
-      font-family: var(--font);
-      font-size: 13.5px;
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
+      height: 44px; padding: 0 16px; border-radius: 8px; border: 1px solid transparent;
+      font-family: var(--font); font-size: 13.5px; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
       transition: background 0.16s ease, border-color 0.16s ease, transform 0.14s ease;
+      white-space: nowrap;
     }
     .btn:active { transform: translateY(1px); }
     .btn:disabled { opacity: 0.55; cursor: not-allowed; }
-    .btn-primary {
-      background: var(--blue-600);
-      color: #FFFFFF;
-    }
+    .btn-primary { background: var(--blue-600); color: #FFFFFF; }
     .btn-primary:hover:not(:disabled) { background: var(--blue-700); }
-    .btn-navy {
-      background: var(--navy-900);
-      color: #FFFFFF;
-    }
+    .btn-success { background: var(--success); color: #FFFFFF; }
+    .btn-success:hover:not(:disabled) { background: #065F46; }
+    .btn-navy { background: var(--navy-900); color: #FFFFFF; }
     .btn-navy:hover:not(:disabled) { background: var(--navy-800); }
-    .btn-outline {
-      background: var(--surface);
-      border-color: var(--border);
-      color: var(--text);
-    }
-    .btn-outline:hover:not(:disabled) {
-      background: var(--bg);
-      border-color: var(--border-strong);
-    }
+    .btn-outline { background: var(--surface); border-color: var(--border); color: var(--text); }
+    .btn-outline:hover:not(:disabled) { background: var(--bg); border-color: var(--border-strong); }
+    .btn-sm { height: 34px; padding: 0 12px; font-size: 12.5px; }
 
-    .backup-input-row {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 10px;
-    }
+    .backup-input-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
 
-    /* Active Vehicles List for Quick Camera / Token Test */
     .active-session-list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      max-height: 250px;
-      overflow-y: auto;
+      display: flex; flex-direction: column; gap: 8px; max-height: 240px; overflow-y: auto;
     }
     .session-pick-btn {
-      width: 100%;
-      min-height: 52px;
-      padding: 10px 12px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      background: var(--bg);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      cursor: pointer;
-      text-align: left;
-      font-family: var(--font);
+      width: 100%; min-height: 52px; padding: 10px 12px;
+      border: 1px solid var(--border); border-radius: 8px; background: var(--bg);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      cursor: pointer; text-align: left; font-family: var(--font);
       transition: border-color 0.15s ease, background 0.15s ease;
     }
     .session-pick-btn:hover, .session-pick-btn.is-active {
-      border-color: var(--blue-600);
-      background: var(--blue-50);
+      border-color: var(--blue-600); background: var(--blue-50);
     }
     .plate-badge {
-      display: inline-block;
-      padding: 2px 8px;
-      border-radius: 5px;
-      background: var(--navy-950);
-      color: #FFFFFF;
-      font-weight: 700;
-      font-size: 12px;
+      display: inline-block; padding: 2px 8px; border-radius: 5px;
+      background: var(--navy-950); color: #FFFFFF; font-weight: 700; font-size: 12px;
     }
     .zone-pill {
-      padding: 3px 9px;
-      border-radius: 6px;
-      background: var(--blue-100);
-      color: var(--blue-700);
-      font-weight: 700;
-      font-size: 12px;
+      padding: 3px 9px; border-radius: 6px;
+      background: var(--blue-100); color: var(--blue-700); font-weight: 700; font-size: 12px;
     }
+    .pill-amber { background: var(--warn-bg); color: var(--warn); border: 1px solid var(--warn-border); }
+    .pill-green { background: var(--success-bg); color: var(--success); border: 1px solid var(--success-border); }
 
-    /* Right Column: Automated Checkout Fee Engine (US11) */
-    .fee-engine-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 12px;
+    /* Checkout Telemetry Cards (Read-only Auto-computed) */
+    .fee-engine-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .telemetry-stat {
+      padding: 12px 14px; border: 1px solid var(--border); border-radius: 9px;
+      background: var(--bg); display: flex; flex-direction: column; gap: 3px;
     }
+    .telemetry-stat-label { font-size: 11.5px; font-weight: 600; color: var(--text-3); }
+    .telemetry-stat-val { font-size: 18px; font-weight: 800; color: var(--navy-950); }
+    .telemetry-stat-sub { font-size: 11px; color: var(--text-2); }
+
+    /* Dispatch Bell Dropdown on Gate Topbar */
+    .bell-wrap { position: relative; }
+    .bell-btn {
+      position: relative; width: 38px; height: 38px; border-radius: 8px;
+      background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #FFFFFF; display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: background 0.15s ease;
+    }
+    .bell-btn:hover { background: rgba(255, 255, 255, 0.2); }
+    .bell-badge {
+      position: absolute; top: -5px; right: -5px; min-width: 18px; height: 18px; padding: 0 5px;
+      border-radius: 999px; background: #EF4444; color: #FFFFFF; font-size: 11px; font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center; border: 2px solid var(--navy-950);
+    }
+    .bell-dropdown {
+      position: absolute; top: calc(100% + 10px); right: 0; width: 390px; max-width: calc(100vw - 24px);
+      background: var(--surface); color: var(--text); border: 1px solid var(--border);
+      border-radius: 12px; box-shadow: 0 18px 40px rgba(8, 23, 46, 0.24); z-index: 300; overflow: hidden;
+    }
+    .bell-dd-head {
+      padding: 12px 16px; background: var(--navy-900); color: #FFFFFF;
+      display: flex; align-items: center; justify-content: space-between; font-size: 13.5px; font-weight: 700;
+    }
+    .bell-dd-list { max-height: 360px; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .bell-dd-item {
+      padding: 11px 12px; border-radius: 9px; border: 1px solid var(--warn-border); background: var(--warn-bg);
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .bell-dd-item.is-high { border-color: var(--danger-border); background: var(--danger-bg); }
+
+    /* Handover Audit Card & Segmented Tốt / Lỗi Toggles */
+    .ho-audit-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px 18px; display: flex; flex-direction: column; gap: 12px;
+    }
+    .ho-audit-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      padding-bottom: 10px; border-bottom: 1px solid var(--border);
+    }
+    .ho-audit-kicker { font-size: 11.5px; font-weight: 800; letter-spacing: 0.05em; color: var(--text-3); text-transform: uppercase; }
+    .ho-cash-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; }
+    .ho-var-badge {
+      padding: 9px 14px; border-radius: 8px; font-size: 13px; font-weight: 700; white-space: nowrap;
+      border: 1px solid var(--success-border); background: var(--success-bg); color: var(--success);
+    }
+    .ho-var-badge.is-short { border-color: var(--danger-border); background: var(--danger-bg); color: var(--danger); }
+    .ho-var-badge.is-over { border-color: var(--warn-border); background: var(--warn-bg); color: var(--warn); }
+    .ho-dev-list { display: flex; flex-direction: column; gap: 8px; padding-top: 4px; }
+    .ho-dev-row {
+      display: flex; flex-direction: column; gap: 6px; padding: 6px 0;
+      border-bottom: 1px dashed #E2E8F0;
+    }
+    .ho-dev-row:last-child { border-bottom: 0; }
+    .ho-dev-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .ho-dev-name { font-size: 13.5px; font-weight: 600; color: var(--text); }
+    .seg-toggle {
+      display: inline-flex; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--bg); padding: 2px; gap: 2px;
+    }
+    .seg-btn {
+      border: 0; background: transparent; padding: 4px 13px; border-radius: 999px;
+      font-family: var(--font); font-size: 12px; font-weight: 700; color: var(--text-3); cursor: pointer;
+      transition: background 0.14s ease, color 0.14s ease;
+    }
+    .seg-btn.is-ok { background: #10B981; color: #FFFFFF; }
+    .seg-btn.is-err { background: #DC2626; color: #FFFFFF; }
+    .ho-dev-err-input {
+      width: 100%; height: 38px; padding: 0 12px; border-radius: 8px;
+      border: 1px solid var(--danger-border); background: var(--danger-bg); color: var(--danger);
+      font-family: var(--font); font-size: 13px; font-weight: 600;
+    }
+    .ho-dev-err-input::placeholder { color: #B91C1C; opacity: 0.7; font-weight: 500; }
+    .gate-dialog {
+      width: min(490px, calc(100vw - 28px)); padding: 0; border: 1px solid var(--border);
+      border-radius: 14px; background: var(--surface); color: var(--text);
+      box-shadow: 0 20px 50px rgba(8, 23, 46, 0.28); margin: auto;
+    }
+    .gate-dialog::backdrop { background: rgba(8, 23, 46, 0.56); }
+    .gate-dialog-head {
+      padding: 16px 20px; background: var(--navy-900); color: #FFFFFF;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .gate-dialog-body { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+    .gate-dialog-foot {
+      padding: 14px 20px; border-top: 1px solid var(--border);
+      display: flex; justify-content: flex-end; gap: 10px;
+    }
+    .guide-steps {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+      font-size: 11.5px; color: var(--text-2);
+    }
+    .guide-step {
+      padding: 7px 8px; border-radius: 7px; background: var(--bg); border: 1px solid var(--border);
+      line-height: 1.35;
+    }
+    .guide-step strong { display: block; color: var(--navy-900); font-size: 11.5px; margin-bottom: 2px; }
     .fee-summary-banner {
-      background: var(--navy-950);
-      color: #FFFFFF;
-      border-radius: var(--radius);
-      padding: 18px 20px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
+      background: var(--navy-950); color: #FFFFFF; border-radius: var(--radius);
+      padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
     }
-    .fee-total-label {
-      font-size: 12.5px;
-      color: rgba(255, 255, 255, 0.72);
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
+    .fee-total-label { font-size: 12px; color: rgba(255, 255, 255, 0.72); text-transform: uppercase; letter-spacing: 0.04em; }
+    .fee-total-amount { font-size: 28px; font-weight: 800; color: #FFFFFF; letter-spacing: -0.02em; }
+
+    .payment-confirm-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding: 14px 16px; border: 1px solid var(--success-border);
+      background: var(--success-bg); border-radius: var(--radius);
     }
-    .fee-total-amount {
-      font-size: 28px;
-      font-weight: 800;
-      color: #FFFFFF;
-      letter-spacing: -0.02em;
-    }
+    .payment-confirm-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
     .fee-vehicle-card {
-      display: grid;
-      grid-template-columns: 112px 1fr;
-      gap: 16px;
-      padding: 14px 16px;
-      border: 1px solid var(--blue-border);
-      background: var(--blue-50);
-      border-radius: var(--radius);
-      align-items: center;
+      display: grid; grid-template-columns: 108px 1fr; gap: 16px;
+      padding: 14px 16px; border: 1px solid var(--blue-border);
+      background: var(--blue-50); border-radius: var(--radius); align-items: center;
     }
     .qr-preview-box {
-      width: 108px;
-      height: 108px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 6px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      width: 104px; height: 104px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 8px; padding: 6px;
+      display: flex; align-items: center; justify-content: center;
     }
     .qr-preview-box svg { width: 100%; height: 100%; }
 
-    .breakdown-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 13.5px;
-    }
+    .breakdown-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
     .breakdown-table th {
-      background: var(--subtle);
-      color: var(--text-2);
-      font-weight: 700;
-      padding: 10px 14px;
-      text-align: left;
-      border-bottom: 1px solid var(--border);
+      background: var(--subtle); color: var(--text-2); font-weight: 700;
+      padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap;
     }
     .breakdown-table td {
-      padding: 12px 14px;
-      border-bottom: 1px solid var(--border);
-      color: var(--text);
+      padding: 11px 12px; border-bottom: 1px solid var(--border); color: var(--text); vertical-align: middle;
     }
     .breakdown-table tr.row-total td {
-      background: var(--blue-50);
-      font-weight: 800;
-      font-size: 15px;
-      color: var(--navy-900);
-      border-top: 2px solid var(--blue-600);
+      background: var(--blue-50); font-weight: 800; font-size: 15px;
+      color: var(--navy-900); border-top: 2px solid var(--blue-600);
     }
     .t-right { text-align: right; }
 
     .status-banner {
-      padding: 12px 14px;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 600;
-      border: 1px solid;
-      display: flex;
-      align-items: center;
-      gap: 10px;
+      padding: 12px 14px; border-radius: 8px; font-size: 13px; font-weight: 600;
+      border: 1px solid; display: flex; align-items: center; gap: 10px;
     }
-    .status-banner.is-info {
-      background: var(--blue-50);
-      border-color: var(--blue-border);
-      color: var(--blue-700);
-    }
-    .status-banner.is-error {
-      background: var(--danger-bg);
-      border-color: var(--danger-border);
-      color: var(--danger);
-    }
+    .status-banner.is-info { background: var(--blue-50); border-color: var(--blue-border); color: var(--blue-700); }
+    .status-banner.is-success { background: var(--success-bg); border-color: var(--success-border); color: var(--success); }
+    .status-banner.is-error { background: var(--danger-bg); border-color: var(--danger-border); color: var(--danger); }
 
-    @@media (max-width: 1080px) {
+    .walkin-ticket-box {
+      border: 1px solid var(--success-border); background: var(--success-bg);
+      border-radius: var(--radius); padding: 16px;
+      display: grid; grid-template-columns: 128px 1fr; gap: 16px; align-items: center;
+    }
+    .table-scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); }
+    .filter-strip { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+
+    @@media (max-width: 1120px) {
       .gate-console { grid-template-columns: 1fr; }
       .fee-engine-grid { grid-template-columns: 1fr 1fr; }
+      .gate-tabs { grid-template-columns: 1fr 1fr; }
     }
   </style>
 </head>
@@ -492,43 +435,89 @@
       <span class="gate-mark" aria-hidden="true">P</span>
       <div>
         <div class="gate-title">SmartPark Gate Terminal — Trạm Kiểm Soát Cổng</div>
-        <div class="gate-sub">Quét mã QR bằng Camera thiết bị &amp; Engine Tính phí Check-out tự động</div>
+        <div class="gate-sub">Quét Camera QR • Check-in đặt trước &amp; vãng lai • Check-out thu phí tự động • Nhật ký ca trực</div>
       </div>
     </div>
 
     <div class="gate-telemetry-bar">
       <span class="status-dot" aria-hidden="true"></span>
-      <span id="scanner-status-pill">Trạng thái Camera QR: Sẵn sàng</span>
+      <span id="scanner-status-pill">Camera QR: Sẵn sàng</span>
       <span>•</span>
-      <span class="num">Xe đang đỗ trong bãi: <strong id="gate-active-count">4</strong></span>
+      <span class="num">Đang đỗ: <strong id="gate-active-count">0</strong></span>
+      <span>•</span>
+      <span class="num">Chờ check-in: <strong id="gate-pending-count">0</strong></span>
+      <span>•</span>
+      <span class="num">Ô trống: <strong id="gate-avail-count">0</strong></span>
     </div>
 
     <div class="gate-user-actions">
+      <!-- Nút Nhận ca từ ca trước (Chỉ hiện khi có bàn giao ca PENDING_ACK) -->
+      <button type="button" class="btn btn-sm" id="btn-gate-receive-shift" hidden style="height:36px;background:#10B981;color:#FFFFFF;border:0;font-weight:700;">
+        <span>Xác nhận Nhận ca</span>
+        <span class="num" id="gate-pending-ho-cnt" style="background:rgba(255,255,255,0.22);padding:1px 7px;border-radius:999px;font-size:11px;">1</span>
+      </button>
+
+      <!-- Chuông Thông báo Điều phối cuộn xuống (Dropdown) -->
+      <div class="bell-wrap" id="gate-bell-wrap">
+        <button type="button" class="bell-btn" id="gate-bell-btn" aria-label="Thông báo điều phối từ Quản lý ca" aria-expanded="false">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+          <span class="bell-badge num" id="gate-bell-badge" hidden>0</span>
+        </button>
+        <div class="bell-dropdown" id="gate-bell-dropdown" hidden>
+          <div class="bell-dd-head">
+            <span>Thông báo Điều phối từ Quản lý ca</span>
+            <span class="num" id="gate-bell-count-lbl">0 lệnh</span>
+          </div>
+          <div class="bell-dd-list" id="gate-dispatch-alerts"></div>
+        </div>
+      </div>
+
       <span class="staff-pill">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-        <span id="gate-staff-name">Đoàn Tiến Đạt (NV Trực Cổng)</span>
+        <span id="gate-staff-name">Đoàn Tiến Đạt</span>
       </span>
-      <a href="/Account/Login" class="btn-logout">
+      <a href="/Account/Login?logout=1" class="btn-logout">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
-        <span>Đổi vai trò / Đăng xuất</span>
+        <span>Đăng xuất</span>
       </a>
     </div>
   </header>
 
-  <!-- MAIN 2-COLUMN CONSOLE: US21 (LEFT) + US11 (RIGHT) -->
-  <main class="gate-console">
-    <!-- CỘT TRÁI: QUÉT MÃ QR BẰNG CAMERA THIẾT BỊ KÈM Ô NHẬP MÃ DỰ PHÒNG (US21) -->
+  <!-- KHÓA CỔNG THEO LỊCH PHÂN CA CỦA QUẢN LÝ CA (PA 1) -->
+  <section id="gate-shift-lock-banner" hidden style="max-width:760px;margin:36px auto;padding:28px 30px;background:#FFFFFF;border:1px solid var(--border);border-radius:14px;box-shadow:0 12px 32px rgba(8,23,46,0.08);text-align:center;">
+    <div style="width:48px;height:48px;border-radius:12px;background:var(--warn-bg);color:var(--warn);border:1px solid var(--warn-border);display:inline-flex;align-items:center;justify-content:center;margin-bottom:12px;">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+    </div>
+    <h2 id="gate-lock-title" style="font-size:19px;color:var(--navy-950);margin-bottom:8px;">Trạm Cổng đang tạm khóa</h2>
+    <p id="gate-lock-desc" style="font-size:14px;color:var(--text-2);max-width:560px;margin:0 auto 18px;"></p>
+    <div style="display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;">
+      <button type="button" class="btn btn-success" id="btn-lock-open-receive" hidden>Xác nhận Nhận ca để Mở cổng</button>
+      <button type="button" class="btn btn-success" id="btn-lock-open-no-ho" hidden>Kiểm đếm &amp; Mở ca mới</button>
+      <button type="button" class="btn btn-outline" id="btn-lock-refresh">Kiểm tra lại lịch phân ca</button>
+      <a href="/Account/Login?logout=1" class="btn btn-navy" style="text-decoration:none;">Đăng xuất</a>
+    </div>
+  </section>
+
+  <!-- MAIN 2-COLUMN CONSOLE -->
+  <main class="gate-console" id="gate-console-main">
+    <!-- CỘT TRÁI: TRÌNH QUÉT CAMERA QR & NHẬP MÃ DỰ PHÒNG -->
     <section class="console-card" aria-labelledby="scanner-card-title">
       <div class="console-card-head">
         <h2 id="scanner-card-title">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
-          <span>Trình Quét Mã QR Camera &amp; Nhập Mã Dự Phòng</span>
+          <span>Quét Camera QR &amp; Tra cứu Nhanh</span>
         </h2>
         <span class="role-chip">Trạm Cổng</span>
       </div>
 
       <div class="console-card-body">
-        <!-- Khung Camera WebRTC -->
+        <!-- Hướng dẫn 3 bước ngắn gọn cho NV trực cổng (100% QR Ticketless) -->
+        <div class="guide-steps">
+          <div class="guide-step"><strong>1. Quét QR xe vào</strong>Đặt trước (±15p) hoặc Vé tháng → Mở Barie ngay</div>
+          <div class="guide-step"><strong>2. Xe vãng lai</strong>Mở Tab Tiếp nhận Vãng lai → In vé QR tạm</div>
+          <div class="guide-step"><strong>3. Quét QR xe ra</strong>Quét lại mã QR lúc vào → Thu phí &amp; trả ô</div>
+        </div>
+
         <div class="camera-stage" id="camera-stage">
           <video id="qr-video" class="camera-video" playsinline muted hidden></video>
           <canvas id="qr-canvas" hidden></canvas>
@@ -536,130 +525,469 @@
             <div class="scan-reticle"></div>
           </div>
           <div class="camera-placeholder" id="camera-placeholder">
-            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/></svg>
-            <div>Bấm <strong>Bật Camera Quét QR</strong> để đọc mã vé trực tiếp qua ống kính thiết bị hoặc tải ảnh vé QR lên.</div>
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/></svg>
+            <div>Đưa mã <strong>Vé QR</strong> vào trước Webcam, tải ảnh vé QR, hoặc nhập tay mã vé bên dưới.</div>
           </div>
         </div>
 
         <div class="camera-controls">
           <button type="button" class="btn btn-primary" id="btn-toggle-camera">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
-            <span id="btn-toggle-camera-text">Bật Camera Quét QR</span>
+            <span id="btn-toggle-camera-text">Bật Camera QR</span>
           </button>
 
           <label class="btn btn-outline" for="qr-file-input">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
-            <span>Quét từ Ảnh Vé QR</span>
+            <span>Tải Ảnh Vé QR</span>
             <input type="file" id="qr-file-input" accept="image/*" hidden>
           </label>
         </div>
 
-        <!-- Ô nhập mã QR dự phòng (US21) -->
+        <!-- Ô nhập mã QR / Biển số dự phòng (để trống mặc định) -->
         <form id="manual-qr-form" class="field-group" novalidate>
-          <label class="field-label" for="manual-qr-input">Ô nhập mã vé QR / Biển số dự phòng (Khi camera mờ hoặc mất nét) *</label>
+          <label class="field-label" for="manual-qr-input">Hoặc nhập tay Mã vé QR / Biển số xe *</label>
           <div class="backup-input-row">
-            <input type="text" id="manual-qr-input" class="field-input num" placeholder="VD: QR-IN-261118-2001 hoặc 51K-888.99" required autocomplete="off">
-            <button type="submit" class="btn btn-navy">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-              <span>Đọc mã &amp; Tính phí</span>
-            </button>
+            <input type="text" id="manual-qr-input" class="field-input num" placeholder="Nhập QR-BK-... / QR-MP-... / Biển số" required autocomplete="off">
+            <button type="submit" class="btn btn-navy">Xử lý mã</button>
           </div>
         </form>
 
-        <!-- Danh sách phiên xe đang đỗ để chọn quét nhanh -->
+        <!-- Danh sách nhanh xe đang đỗ -->
         <div class="field-group">
-          <span class="field-label">Chọn nhanh vé QR của xe đang đỗ trong bãi để kiểm thử:</span>
+          <span class="field-label">Xe đang đỗ trong bãi (Bấm để tính phí Check-out):</span>
           <div class="active-session-list" id="active-session-list"></div>
         </div>
       </div>
     </section>
 
-    <!-- CỘT PHẢI: CHECK-OUT & ENGINE TÍNH PHÍ TỰ ĐỘNG (US11) -->
-    <section class="console-card" aria-labelledby="fee-card-title">
-      <div class="console-card-head">
-        <h2 id="fee-card-title">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>
-          <span>Check-out &amp; Tính Phí Tự Động (Đơn giá khu • Quá giờ 1.5x • Điện sạc EV)</span>
-        </h2>
-        <span class="role-chip">Automated Fee Engine</span>
+    <!-- CỘT PHẢI: CONSOLE NGHIỆP VỤ CỔNG 4 TAB -->
+    <section class="console-card" aria-label="Nghiệp vụ Trạm kiểm soát cổng">
+      <div class="gate-tabs" role="tablist">
+        <button type="button" class="gate-tab-btn is-active" data-gate-tab="checkout">
+          <span>Check-out &amp; Thu phí</span>
+          <span class="tab-badge num" id="tab-cnt-active">0</span>
+        </button>
+        <button type="button" class="gate-tab-btn" data-gate-tab="checkin-qr">
+          <span>Check-in QR</span>
+          <span class="tab-badge num" id="tab-cnt-reserved">0</span>
+        </button>
+        <button type="button" class="gate-tab-btn" data-gate-tab="walkin">
+          <span>Tiếp nhận Vãng lai</span>
+        </button>
+        <button type="button" class="gate-tab-btn" data-gate-tab="shift-log">
+          <span>Nhật ký Ca trực</span>
+          <span class="tab-badge num" id="tab-cnt-all">0</span>
+        </button>
       </div>
 
-      <div class="console-card-body">
+      <!-- TAB 1: CHECK-OUT TÍNH PHÍ TỰ ĐỘNG & XÁC NHẬN THANH TOÁN GIẢI PHÓNG Ô -->
+      <div class="console-card-body" id="pane-checkout">
         <div id="fee-alert-banner" class="status-banner is-info">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
-          <span id="fee-alert-text">Quét mã QR bằng Camera hoặc chọn một xe đang đỗ bên trái để hệ thống tự động bóc tách cước phí Check-out.</span>
+          <span id="fee-alert-text">Quét mã QR hoặc chọn một xe đang đỗ bên trái để hệ thống tự động tính phí Check-out.</span>
         </div>
 
-        <!-- Thông tin phương tiện & Mã QR vừa quét -->
         <div class="fee-vehicle-card" id="fee-vehicle-card">
           <div class="qr-preview-box" id="fee-qr-preview"></div>
           <div class="field-group">
             <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-              <span class="plate-badge num" id="fee-plate">51K-888.99</span>
-              <span class="zone-pill num" id="fee-slot-zone">Ô EV-O02 • ZONE-EV</span>
-              <span class="num" style="font-size:12.5px; color:var(--text-3);" id="fee-token-label">Mã vé: QR-IN-261118-2001</span>
+              <span class="plate-badge num" id="fee-plate">—</span>
+              <span class="zone-pill num" id="fee-slot-zone">—</span>
+              <span class="num" style="font-size:12.5px; color:var(--text-3);" id="fee-token-label">Mã vé: —</span>
             </div>
             <div style="font-size:13.5px; font-weight:600; color:var(--text);">
-              Chủ phương tiện: <span id="fee-customer">Nguyễn Phước Sang</span>
+              Chủ phương tiện: <span id="fee-customer">—</span>
             </div>
             <div class="num" style="font-size:12.5px; color:var(--text-2);">
-              Giờ vào bãi: <strong id="fee-checkin-time">—</strong> • Giờ kết thúc đặt trước: <strong id="fee-expected-time">—</strong>
+              Giờ vào bãi: <strong id="fee-checkin-time">—</strong>
+              <span id="fee-expected-wrap"> • <span id="fee-expected-label">Giờ kết thúc đặt trước</span>: <strong id="fee-expected-time">—</strong></span>
             </div>
           </div>
         </div>
 
-        <!-- Bộ tham số thời gian & điện năng tiêu thụ (Tự động nạp từ phiên đỗ & cho phép điều chỉnh kiểm thử biên) -->
-        <form id="fee-simulator-form" class="field-group" novalidate>
-          <span class="field-label">Thông số phiên đỗ &amp; đồng hồ trụ sạc VinFast (Tự động đồng bộ hoặc tùy chỉnh kiểm thử trường hợp biên):</span>
-          <div class="fee-engine-grid">
-            <div class="field-group">
-              <label class="field-label" for="sim-duration">Tổng thời gian đỗ (Giờ)</label>
-              <input type="number" id="sim-duration" class="field-input num" step="0.5" min="0.5" max="72" value="2.5">
+        <!-- Thông số phiên đỗ & đồng hồ trụ sạc đọc tự động (Chỉ đọc - Chống sửa tay) -->
+        <div class="field-group">
+          <span class="field-label">Thông số phiên đỗ &amp; đồng hồ trụ sạc (Hệ thống tự động đo thời gian thực):</span>
+          <div class="fee-engine-grid" id="fee-engine-grid">
+            <div class="telemetry-stat">
+              <span class="telemetry-stat-label">Thời gian đỗ thực tế</span>
+              <span class="telemetry-stat-val num" id="auto-duration">0 giờ</span>
+              <span class="telemetry-stat-sub">Làm tròn block 30 phút</span>
             </div>
-            <div class="field-group">
-              <label class="field-label" for="sim-overtime">Phút quá giờ hẹn (&gt;15p tính 1.5x)</label>
-              <input type="number" id="sim-overtime" class="field-input num" step="5" min="0" max="600" value="45">
+            <div class="telemetry-stat" id="telemetry-overtime-card">
+              <span class="telemetry-stat-label">Phút quá giờ hẹn</span>
+              <span class="telemetry-stat-val num" id="auto-overtime">0 phút</span>
+              <span class="telemetry-stat-sub">Ân hạn 15 phút đầu</span>
             </div>
-            <div class="field-group">
-              <label class="field-label" for="sim-kwh">Điện sạc EV (kWh × 4.500đ)</label>
-              <input type="number" id="sim-kwh" class="field-input num" step="0.5" min="0" max="150" value="18.5">
+            <div class="telemetry-stat">
+              <span class="telemetry-stat-label">Điện sạc VinFast EV</span>
+              <span class="telemetry-stat-val num" id="auto-kwh">0 kWh</span>
+              <span class="telemetry-stat-sub">Tự đồng bộ trụ Zone EV</span>
             </div>
-            <div class="field-group">
-              <label class="field-label" for="sim-idle">Phút chiếm trụ sau sạc đầy (&gt;10p)</label>
-              <input type="number" id="sim-idle" class="field-input num" step="5" min="0" max="240" value="20">
+            <div class="telemetry-stat">
+              <span class="telemetry-stat-label">Phút chiếm trụ sau đầy</span>
+              <span class="telemetry-stat-val num" id="auto-idle">0 phút</span>
+              <span class="telemetry-stat-sub">Miễn phí 10 phút đầu</span>
             </div>
           </div>
-          <div style="margin-top:6px;">
-            <button type="submit" class="btn btn-primary">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
-              <span>Tính lại Bảng kê Cước phí Check-out Tự động</span>
-            </button>
-          </div>
-        </form>
+        </div>
 
-        <!-- Bảng bóc tách chi tiết từng khoản phí (US11) -->
-        <table class="breakdown-table" aria-label="Bảng kê chi tiết cước phí Check-out">
-          <thead>
-            <tr>
-              <th>Hạng mục cước phí</th>
-              <th>Quy tắc &amp; Công thức áp dụng</th>
-              <th class="t-right">Thành tiền (VNĐ)</th>
-            </tr>
-          </thead>
-          <tbody id="fee-breakdown-tbody"></tbody>
-        </table>
+        <div class="table-scroll">
+          <table class="breakdown-table" aria-label="Bảng kê chi tiết cước phí Check-out">
+            <thead>
+              <tr>
+                <th>Hạng mục cước phí</th>
+                <th>Quy tắc &amp; Công thức áp dụng</th>
+                <th class="t-right">Thành tiền (VNĐ)</th>
+              </tr>
+            </thead>
+            <tbody id="fee-breakdown-tbody"></tbody>
+          </table>
+        </div>
 
-        <!-- Tổng tiền thanh toán -->
         <div class="fee-summary-banner">
           <div>
-            <div class="fee-total-label">TỔNG CƯỚC PHÍ CHECK-OUT TỰ ĐỘNG</div>
+            <div class="fee-total-label">TỔNG CƯỚC PHÍ CHECK-OUT CẦN THU</div>
             <div style="font-size:13px; color:rgba(255,255,255,0.82); margin-top:4px;" id="fee-formula-summary">—</div>
           </div>
           <div class="fee-total-amount num" id="fee-total-display">0đ</div>
         </div>
+
+        <!-- Xác nhận thanh toán & giải phóng ô đỗ về AVAILABLE -->
+        <div class="payment-confirm-bar">
+          <div>
+            <strong style="color:var(--success);font-size:14px;">Xác nhận thu phí tại cổng &amp; Mở Barie ra</strong>
+            <div style="font-size:12.5px;color:var(--text-2);">Sau khi xác nhận, phiên đỗ chuyển thành Hoàn tất và ô đỗ tự động giải phóng về Trống.</div>
+          </div>
+          <div class="payment-confirm-controls">
+            <select id="checkout-payment-method" class="field-select" style="width:185px;" aria-label="Phương thức thanh toán">
+              <option value="QR_TRANSFER">Chuyển khoản QR</option>
+              <option value="CASH">Tiền mặt tại cổng</option>
+            </select>
+            <button type="button" class="btn btn-success" id="btn-confirm-checkout">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg>
+              <span>Xác nhận Thanh toán &amp; Giải phóng Ô</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: CHECK-IN QR TICKETLESS (KHÔNG THẺ TỪ CHO ĐẶT TRƯỚC & VÉ THÁNG) -->
+      <div class="console-card-body" id="pane-checkin-qr" hidden>
+        <div id="checkin-qr-banner" class="status-banner is-info">
+          <span><strong>Quy trình QR Ticketless:</strong> Quét thẳng mã QR lúc vào (cho vào sớm tối đa 15p; quá 15p hệ thống tự hủy <code>EXPIRED</code>) để mở Barie không cần phát thẻ. Lúc ra quét lại chính mã QR đó để tính phí.</span>
+        </div>
+
+        <div class="field-group">
+          <span class="field-label">1. Danh sách Xe Đặt chỗ trước chờ Check-in QR (Có nút Đổi ô nếu bị đỗ nhầm):</span>
+          <div class="table-scroll">
+            <table class="breakdown-table">
+              <thead>
+                <tr>
+                  <th>Mã đặt chỗ QR</th>
+                  <th>Biển số &amp; Khách hàng</th>
+                  <th>Vị trí ô</th>
+                  <th>Khung giờ hẹn (±15p)</th>
+                  <th class="t-right">Thao tác cổng</th>
+                </tr>
+              </thead>
+              <tbody id="reserved-bookings-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <span class="field-label">2. Danh sách Xe Vé tháng cố định (Quét mã QR vào thẳng — Miễn phí đỗ xe):</span>
+          <div class="table-scroll">
+            <table class="breakdown-table">
+              <thead>
+                <tr>
+                  <th>Mã QR Vé tháng</th>
+                  <th>Biển số &amp; Chủ xe</th>
+                  <th>Ô cố định</th>
+                  <th>Hiệu lực đến</th>
+                  <th class="t-right">Thao tác cổng</th>
+                </tr>
+              </thead>
+              <tbody id="monthly-passes-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: TIẾP NHẬN XE VÃNG LAI & CẤP VÉ QR TẠI CỔNG -->
+      <div class="console-card-body" id="pane-walkin" hidden>
+        <div id="walkin-banner" class="status-banner is-info">
+          <span>Ghi nhận xe vãng lai chưa đặt trước: hệ thống tự cấp ô trống phù hợp (tự động chặn xe điện xuống Tầng hầm B1) và sinh vé QR định danh.</span>
+        </div>
+
+        <form id="walkin-form" class="field-group" style="gap:14px;" novalidate>
+          <div class="field-row-2">
+            <div class="field-group">
+              <label class="field-label" for="wi-plate">Biển số xe vào cổng *</label>
+              <input type="text" id="wi-plate" class="field-input num" placeholder="VD: 51K-678.90" required autocomplete="off">
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="wi-vtype">Loại phương tiện *</label>
+              <select id="wi-vtype" class="field-select">
+                <option value="GAS_CAR">Ô tô xăng</option>
+                <option value="GAS_BIKE">Xe máy xăng</option>
+                <option value="EV_CAR">Ô tô điện (VinFast EV)</option>
+                <option value="EV_BIKE">Xe máy điện</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field-row-2">
+            <div class="field-group">
+              <label class="field-label" for="wi-slot">Chọn ô đỗ trống (Hoặc để trống để tự điều phối)</label>
+              <select id="wi-slot" class="field-select num"></select>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="wi-customer">Tên tài xế / Ghi chú (Tùy chọn)</label>
+              <input type="text" id="wi-customer" class="field-input" placeholder="Mặc định: Khách vãng lai">
+            </div>
+          </div>
+
+          <div>
+            <button type="submit" class="btn btn-primary" id="btn-walkin-submit">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/></svg>
+              <span>Ghi nhận Xe vào &amp; Cấp Mã Vé QR</span>
+            </button>
+          </div>
+        </form>
+
+        <div id="walkin-ticket-result" class="walkin-ticket-box" hidden>
+          <div class="qr-preview-box" style="width:120px;height:120px;" id="wi-qr-svg"></div>
+          <div class="field-group">
+            <strong style="color:var(--success);font-size:15px;">Đã mở Barie &amp; Cấp Vé QR Xe Vãng Lai</strong>
+            <div class="num" style="font-size:13.5px;">Mã vé QR: <strong id="wi-res-token"></strong> • Vị trí ô: <strong id="wi-res-slot"></strong></div>
+            <div class="num" style="font-size:13px;color:var(--text-2);">Biển số: <strong id="wi-res-plate"></strong> • Giờ vào: <strong id="wi-res-time"></strong></div>
+            <div>
+              <button type="button" class="btn btn-outline btn-sm" onclick="window.print()">In thẻ vé QR cho khách</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: NHẬT KÝ CÁC LƯỢT XE VÀO / RA & KIỂM ĐẾM BÀN GIAO CA THỰC TẾ -->
+      <div class="console-card-body" id="pane-shift-log" hidden>
+        <div class="ho-audit-card">
+          <div class="ho-audit-head">
+            <div>
+              <div class="ho-audit-kicker">KIỂM ĐẾM &amp; BÀN GIAO THỰC TẾ</div>
+              <div style="font-size:12.5px;color:var(--text-2);margin-top:3px;" class="num" id="gate-handover-preview">Đang tổng hợp số liệu ca trực...</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <span style="font-size:12.5px;font-weight:600;color:var(--text-2);" id="ho-staff-badge">NV: Đoàn Tiến Đạt</span>
+              <select id="ho-shift-window" class="field-select num" style="height:34px;width:auto;font-size:12.5px;padding:0 10px;">
+                <option value="Ca Sáng (06:00 - 14:00)">06:00 - 14:00 (Ca Sáng)</option>
+                <option value="Ca Chiều (14:00 - 22:00)">14:00 - 22:00 (Ca Chiều)</option>
+                <option value="Ca Đêm (22:00 - 06:00)">22:00 - 06:00 (Ca Đêm)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="ho-actual-cash">Tiền thu thực tế (VNĐ)</label>
+            <div class="ho-cash-row">
+              <input type="number" id="ho-actual-cash" class="field-input num" min="0" step="1000" value="0">
+              <span class="ho-var-badge num" id="ho-variance-badge">Khớp 0đ</span>
+            </div>
+          </div>
+
+          <div class="field-row-2">
+            <div class="field-group">
+              <label class="field-label" for="ho-variance-reason">Lý do lệch <span id="ho-reason-req" style="color:var(--danger);" hidden>*</span></label>
+              <input type="text" id="ho-variance-reason" class="field-input" style="height:40px;" placeholder="Nhập lý do chênh lệch (bắt buộc nếu thừa/thiếu)...">
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="ho-petty-cash">Tiền lẻ giao lại (VNĐ)</label>
+              <input type="number" id="ho-petty-cash" class="field-input num" style="height:40px;" min="0" step="10000" value="500000">
+            </div>
+          </div>
+
+          <!-- Kiểm tra tình trạng 3 thiết bị cổng thực tế (Tốt / Lỗi) -->
+          <div class="ho-dev-list">
+            <div class="ho-dev-row">
+              <div class="ho-dev-top">
+                <span class="ho-dev-name">Barrier</span>
+                <div class="seg-toggle" data-dev-toggle="barrier" data-state="ok">
+                  <button type="button" class="seg-btn is-ok" data-val="ok">Tốt</button>
+                  <button type="button" class="seg-btn" data-val="err">Lỗi</button>
+                </div>
+              </div>
+              <input type="text" id="ho-dev-note-barrier" class="ho-dev-err-input" placeholder="Mô tả tình trạng lỗi Barrier..." hidden>
+            </div>
+
+            <div class="ho-dev-row">
+              <div class="ho-dev-top">
+                <span class="ho-dev-name">Camera / Máy quét QR</span>
+                <div class="seg-toggle" data-dev-toggle="qr" data-state="ok">
+                  <button type="button" class="seg-btn is-ok" data-val="ok">Tốt</button>
+                  <button type="button" class="seg-btn" data-val="err">Lỗi</button>
+                </div>
+              </div>
+              <input type="text" id="ho-dev-note-qr" class="ho-dev-err-input" placeholder="VD: Camera quét QR làn vào bị mờ ống kính..." hidden>
+            </div>
+
+            <div class="ho-dev-row">
+              <div class="ho-dev-top">
+                <span class="ho-dev-name">Bộ đàm &amp; Máy in vé QR</span>
+                <div class="seg-toggle" data-dev-toggle="wp" data-state="ok">
+                  <button type="button" class="seg-btn is-ok" data-val="ok">Tốt</button>
+                  <button type="button" class="seg-btn" data-val="err">Lỗi</button>
+                </div>
+              </div>
+              <input type="text" id="ho-dev-note-wp" class="ho-dev-err-input" placeholder="Mô tả tình trạng lỗi Bộ đàm hoặc Máy in vé QR..." hidden>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="gate-handover-notes">Sự cố tồn đọng &amp; Dặn dò ca sau</label>
+            <input type="text" id="gate-handover-notes" class="field-input" style="height:40px;font-size:13px;" placeholder="Ghi chú sự cố tồn đọng hoặc dặn dò cho ca tiếp theo...">
+          </div>
+
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+            <div id="gate-handover-msg" style="font-size:12.5px;font-weight:600;color:var(--success);" hidden></div>
+            <button type="button" class="btn btn-primary" id="btn-open-handover-confirm" style="margin-left:auto;height:40px;">Xác nhận &amp; Chờ nhận ca</button>
+          </div>
+        </div>
+
+        <div class="filter-strip">
+          <input type="search" id="log-search" class="field-input" style="max-width:260px;" placeholder="Tìm biển số, mã QR, vị trí ô...">
+          <select id="log-status-filter" class="field-select" style="max-width:190px;">
+            <option value="ALL">Tất cả trạng thái</option>
+            <option value="ACTIVE">Đang đỗ trong bãi</option>
+            <option value="COMPLETED">Đã thanh toán / Đã ra</option>
+          </select>
+          <button type="button" class="btn btn-outline" id="btn-refresh-gate">Làm mới dữ liệu</button>
+        </div>
+
+        <div class="table-scroll">
+          <table class="breakdown-table">
+            <thead>
+              <tr>
+                <th>Mã QR / Vé</th>
+                <th>Biển số &amp; Khách</th>
+                <th>Vị trí ô</th>
+                <th>Giờ vào → Giờ ra</th>
+                <th class="t-right">Cước phí</th>
+                <th>Trạng thái</th>
+              </tr>
+            </thead>
+            <tbody id="shift-log-tbody"></tbody>
+          </table>
+        </div>
       </div>
     </section>
   </main>
+
+  <!-- HỘP THOẠI XÁC NHẬN NHẬN CA BẮT BUỘC ĐẦU CA (KHÔNG MÃ PIN, KHÔNG THẺ TỪ, KHÓA CỨNG TÊN NGƯỜI ĐĂNG NHẬP) -->
+  <dialog id="receive-shift-dialog" class="gate-dialog" aria-labelledby="rs-dlg-title">
+    <div class="gate-dialog-head" style="background:#FFFFFF;color:var(--text);border-bottom:1px solid var(--border);">
+      <div>
+        <strong id="rs-dlg-title" style="font-size:17px;color:var(--navy-950);">Xác nhận Nhận ca — Trạm Cổng SmartPark</strong>
+        <div id="rs-from-sub" style="font-size:12.5px;color:var(--text-3);margin-top:2px;">Bàn giao từ: —</div>
+      </div>
+    </div>
+    <div class="gate-dialog-body">
+      <div style="padding:12px;border-radius:10px;background:var(--bg);border:1px solid var(--border);display:flex;flex-direction:column;gap:10px;">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div style="padding:10px 12px;border-radius:8px;background:#FFFFFF;border:1px solid var(--border);font-size:13px;">
+            Tiền lẻ bàn giao: <strong class="num" id="rs-petty-cash">500.000đ</strong>
+          </div>
+          <div style="padding:10px 12px;border-radius:8px;background:#FFFFFF;border:1px solid var(--border);font-size:13px;">
+            Tiền mặt ca trước: <strong class="num" id="rs-actual-cash">450.000đ</strong>
+          </div>
+        </div>
+        <div id="rs-cash-line" style="font-size:12.5px;color:var(--text-2);" class="num"></div>
+        <div id="rs-warn-box" style="padding:10px 12px;border-radius:8px;background:var(--warn-bg);border:1px solid var(--warn-border);color:var(--warn);font-size:12.5px;line-height:1.45;" hidden></div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="rs-receiver-readonly">Nhân viên nhận ca (Tài khoản đang đăng nhập)</label>
+        <input type="text" id="rs-receiver-readonly" class="field-input" readonly style="background:var(--subtle);color:var(--navy-900);font-weight:700;cursor:not-allowed;">
+      </div>
+
+      <div id="rs-dispute-wrap" class="field-group" hidden>
+        <label class="field-label" for="rs-dispute-reason" style="color:var(--danger);">Lý do báo sai lệch / Từ chối nhận ca *</label>
+        <input type="text" id="rs-dispute-reason" class="ho-dev-err-input" placeholder="VD: Đếm lại tiền lẻ chỉ còn 450.000đ (thiếu 50.000đ) hoặc thiết bị hỏng chưa ghi nhận...">
+        <div style="font-size:11.5px;color:var(--text-3);">Khi từ chối, bàn giao ca chuyển sang trạng thái tranh chấp để <strong>Quản lý ca</strong> can thiệp xác nhận.</div>
+      </div>
+      <div id="rs-msg" style="font-size:12.5px;font-weight:600;color:var(--danger);" hidden></div>
+    </div>
+    <div class="gate-dialog-foot" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+      <button type="button" class="btn btn-outline" id="btn-rs-reject" style="height:40px;color:var(--danger);border-color:var(--danger-border);">Báo sai lệch / Từ chối</button>
+      <button type="button" class="btn btn-success" id="btn-rs-confirm" style="height:40px;">Xác nhận &amp; Mở ca mới</button>
+    </div>
+  </dialog>
+
+  <!-- HỘP THOẠI MỞ CA KHI CA TRƯỚC CHƯA BÀN GIAO -->
+  <dialog id="no-handover-start-dialog" class="gate-dialog" aria-labelledby="nh-dlg-title">
+    <div class="gate-dialog-head" style="background:#FFFFFF;color:var(--text);border-bottom:1px solid var(--border);">
+      <div>
+        <strong id="nh-dlg-title" style="font-size:17px;color:var(--navy-950);">Bắt đầu ca mới — Ca trước chưa bàn giao</strong>
+        <div id="nh-shift-sub" style="font-size:12.5px;color:var(--text-3);margin-top:2px;">Ghi nhận hiện trạng đầu ca &amp; báo Quản lý ca</div>
+      </div>
+    </div>
+    <div class="gate-dialog-body">
+      <div style="padding:11px 13px;border-radius:9px;background:var(--warn-bg);border:1px solid var(--warn-border);color:var(--warn);font-size:12.5px;line-height:1.5;">
+        <strong>Lưu ý:</strong> Hệ thống chưa ghi nhận phiếu bàn giao từ ca trước (ca trước quên chốt ca). Hãy tự kiểm đếm <strong>quỹ tiền lẻ thực tế trong két</strong> và kiểm tra nhanh <strong>3 thiết bị cổng</strong> trước khi mở ca — hệ thống sẽ tự động báo cảnh báo lên Quản lý ca.
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="nh-staff-readonly">Nhân viên bắt đầu ca (Tài khoản đang đăng nhập)</label>
+        <input type="text" id="nh-staff-readonly" class="field-input" readonly style="background:var(--subtle);color:var(--navy-900);font-weight:700;cursor:not-allowed;">
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="nh-petty-cash">Quỹ tiền lẻ thực tế kiểm đếm trong két (VNĐ) *</label>
+        <input type="number" id="nh-petty-cash" class="field-input num" min="0" step="1000" value="500000">
+      </div>
+
+      <div class="field-group">
+        <span class="field-label">Tình trạng 3 thiết bị cổng lúc nhận máy (Tích nếu hoạt động Tốt):</span>
+        <div style="display:flex;flex-direction:column;gap:7px;font-size:13px;color:var(--text);">
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+            <input type="checkbox" id="nh-barrier-ok" checked style="width:16px;height:16px;accent-color:var(--success);">
+            <span><strong>Barrier vào/ra</strong> hoạt động bình thường</span>
+          </label>
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+            <input type="checkbox" id="nh-qr-ok" checked style="width:16px;height:16px;accent-color:var(--success);">
+            <span><strong>Camera / Máy quét QR</strong> đọc mã bình thường</span>
+          </label>
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+            <input type="checkbox" id="nh-wp-ok" checked style="width:16px;height:16px;accent-color:var(--success);">
+            <span><strong>Bộ đàm &amp; Máy in vé QR</strong> hoạt động bình thường</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="nh-notes">Ghi chú đầu ca (Bắt buộc nếu báo thiếu quỹ / hỏng thiết bị)</label>
+        <input type="text" id="nh-notes" class="field-input" placeholder="VD: Quỹ lẻ đủ 500.000đ, thiết bị tốt... hoặc mô tả lỗi/thiếu tiền nếu có">
+      </div>
+      <div id="nh-msg" style="font-size:12.5px;font-weight:600;color:var(--danger);" hidden></div>
+    </div>
+    <div class="gate-dialog-foot" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+      <button type="button" class="btn btn-outline" id="btn-nh-report" style="height:40px;color:var(--danger);border-color:var(--danger-border);">Báo sự cố cho Quản lý ca</button>
+      <button type="button" class="btn btn-success" id="btn-nh-confirm" style="height:40px;">Xác nhận &amp; Mở ca mới</button>
+    </div>
+  </dialog>
+
+  <!-- HỘP THOẠI XÁC NHẬN CHỐT CA & BÀN GIAO -->
+  <dialog id="handover-confirm-dialog" class="gate-dialog" aria-labelledby="ho-dlg-title">
+    <div class="gate-dialog-head">
+      <strong id="ho-dlg-title" style="font-size:15px;">Xác nhận Chốt ca &amp; Bàn giao ca trực</strong>
+      <button type="button" id="btn-ho-cancel-x" style="background:none;border:0;color:#fff;font-size:18px;cursor:pointer;" aria-label="Đóng">×</button>
+    </div>
+    <div class="gate-dialog-body" id="ho-dlg-summary"></div>
+    <div class="gate-dialog-foot">
+      <button type="button" class="btn btn-outline btn-sm" id="btn-ho-cancel" style="height:38px;">Kiểm tra lại</button>
+      <button type="button" class="btn btn-success btn-sm" id="btn-ho-confirm-final" style="height:38px;">Xác nhận Bàn giao ca</button>
+    </div>
+  </dialog>
 
   <script>
     window.__GATE_INITIAL__ = @Html.Raw(gateJson);
@@ -670,7 +998,13 @@
     (() => {
       'use strict';
 
-      const state = window.__GATE_INITIAL__ || { zones: [], slots: [], bookings: [], sessions: [] };
+      let state = window.__GATE_INITIAL__ || { zones: [], slots: [], bookings: [], monthlyPasses: [], sessions: [], incidents: [], shiftHandovers: [], shiftAssignments: [], users: [], pricing: {} };
+      let currentCheckoutQuery = '';
+      let activePendingHandoverId = null;
+      let autoOpenedReceiveOnce = false;
+      let autoOpenedNoHoOnce = false;
+      let systemCashToday = 0;
+      let actualCashTouched = false;
       let mediaStream = null;
       let scanRafId = null;
 
@@ -689,8 +1023,47 @@
         return '';
       }
 
+      function switchGateTab(tabName) {
+        document.querySelectorAll('[data-gate-tab]').forEach((b) => {
+          b.classList.toggle('is-active', b.getAttribute('data-gate-tab') === tabName);
+        });
+        ['checkout', 'checkin-qr', 'walkin', 'shift-log'].forEach((t) => {
+          const pane = $(`pane-${t}`);
+          if (pane) pane.hidden = t !== tabName;
+        });
+      }
+
+      async function refreshState() {
+        try {
+          const res = await fetch('/api/state');
+          if (!res.ok) return;
+          const data = await res.json();
+          state = {
+            zones: data.zones || [],
+            slots: data.slots || [],
+            bookings: data.bookings || [],
+            monthlyPasses: data.monthlyPasses || [],
+            sessions: data.sessions || [],
+            incidents: data.incidents || [],
+            shiftHandovers: data.shiftHandovers || [],
+            shiftAssignments: data.shiftAssignments || state.shiftAssignments || [],
+            users: data.users || state.users || [],
+            pricing: data.pricing || {}
+          };
+          renderAllGateViews();
+        } catch {}
+      }
+
+      function setBanner(bannerId, textId, msg, tone = 'info') {
+        const banner = $(bannerId);
+        if (!banner) return;
+        banner.className = `status-banner is-${tone}`;
+        if (textId && $(textId)) $(textId).textContent = msg;
+        else banner.innerHTML = `<span>${esc(msg)}</span>`;
+      }
+
       // =====================================================================
-      // US21: Camera QR Scanner (WebRTC getUserMedia + jsQR frame decoder)
+      // Camera QR Scanner (WebRTC getUserMedia + jsQR frame decoder)
       // =====================================================================
       async function startCameraScanner() {
         const video = $('qr-video');
@@ -699,13 +1072,9 @@
         const btnText = $('btn-toggle-camera-text');
         const statusPill = $('scanner-status-pill');
 
-        if (mediaStream) {
-          stopCameraScanner();
-          return;
-        }
-
+        if (mediaStream) { stopCameraScanner(); return; }
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          setAlert('Thiết bị hiện tại không hỗ trợ WebRTC Camera. Vui lòng dùng nút "Quét từ Ảnh Vé QR" hoặc nhập vào ô dự phòng.', true);
+          setBanner('fee-alert-banner', 'fee-alert-text', 'Thiết bị không hỗ trợ WebRTC Camera. Vui lòng dùng nút "Quét từ Ảnh QR" hoặc nhập mã dự phòng.', 'error');
           return;
         }
 
@@ -716,12 +1085,11 @@
           });
           video.srcObject = mediaStream;
           await video.play();
-
           video.hidden = false;
           reticle.hidden = false;
           placeholder.hidden = true;
-          btnText.textContent = 'Tắt Camera Quét QR';
-          statusPill.textContent = 'Trạng thái Camera QR: ĐANG QUÉT TRỰC TIẾP';
+          btnText.textContent = 'Tắt Camera QR';
+          statusPill.textContent = 'Camera QR: ĐANG QUÉT TRỰC TIẾP';
 
           const canvas = $('qr-canvas');
           const ctx = canvas.getContext('2d', { willReadFrequently: true });
@@ -733,11 +1101,8 @@
               canvas.height = video.videoHeight;
               ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
               const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-
               if (typeof window.jsQR === 'function') {
-                const code = window.jsQR(imgData.data, imgData.width, imgData.height, {
-                  inversionAttempts: 'dontInvert'
-                });
+                const code = window.jsQR(imgData.data, imgData.width, imgData.height, { inversionAttempts: 'dontInvert' });
                 if (code && code.data) {
                   onQrDetected(code.data.trim());
                   return;
@@ -747,30 +1112,20 @@
             scanRafId = requestAnimationFrame(tick);
           };
           scanRafId = requestAnimationFrame(tick);
-        } catch (err) {
-          setAlert('Không thể mở ống kính Camera (Thiết bị không có Webcam hoặc chưa cấp quyền). Bạn có thể chọn "Quét từ Ảnh Vé QR" hoặc dùng ô nhập mã dự phòng.', true);
+        } catch {
+          setBanner('fee-alert-banner', 'fee-alert-text', 'Không thể mở ống kính Camera. Bạn có thể chọn "Quét từ Ảnh QR" hoặc dùng ô nhập mã dự phòng.', 'error');
         }
       }
 
       function stopCameraScanner() {
-        if (scanRafId) {
-          cancelAnimationFrame(scanRafId);
-          scanRafId = null;
-        }
-        if (mediaStream) {
-          mediaStream.getTracks().forEach((t) => t.stop());
-          mediaStream = null;
-        }
+        if (scanRafId) { cancelAnimationFrame(scanRafId); scanRafId = null; }
+        if (mediaStream) { mediaStream.getTracks().forEach((t) => t.stop()); mediaStream = null; }
         const video = $('qr-video');
-        if (video) {
-          video.pause();
-          video.srcObject = null;
-          video.hidden = true;
-        }
+        if (video) { video.pause(); video.srcObject = null; video.hidden = true; }
         if ($('camera-reticle')) $('camera-reticle').hidden = true;
         if ($('camera-placeholder')) $('camera-placeholder').hidden = false;
-        if ($('btn-toggle-camera-text')) $('btn-toggle-camera-text').textContent = 'Bật Camera Quét QR';
-        if ($('scanner-status-pill')) $('scanner-status-pill').textContent = 'Trạng thái Camera QR: Sẵn sàng';
+        if ($('btn-toggle-camera-text')) $('btn-toggle-camera-text').textContent = 'Bật Camera QR';
+        if ($('scanner-status-pill')) $('scanner-status-pill').textContent = 'Camera QR: Sẵn sàng';
       }
 
       function decodeQrFromImageFile(file) {
@@ -787,12 +1142,9 @@
             const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
             if (typeof window.jsQR === 'function') {
               const code = window.jsQR(imgData.data, imgData.width, imgData.height);
-              if (code && code.data) {
-                onQrDetected(code.data.trim());
-                return;
-              }
+              if (code && code.data) { onQrDetected(code.data.trim()); return; }
             }
-            setAlert('Không tìm thấy mã QR hợp lệ trong ảnh tải lên. Vui lòng thử ảnh khác hoặc nhập mã vào ô dự phòng.', true);
+            setBanner('fee-alert-banner', 'fee-alert-text', 'Không tìm thấy mã QR hợp lệ trong ảnh tải lên.', 'error');
           };
           img.src = reader.result;
         };
@@ -802,145 +1154,922 @@
       function onQrDetected(token) {
         stopCameraScanner();
         $('manual-qr-input').value = token;
-        setAlert(`Đã quét thành công mã QR "${token}"! Đang tính toán cước phí Check-out tự động...`, false);
-        runAutomatedFeeCalculation(token, true);
+        routeScannedToken(token);
       }
 
-      function setAlert(msg, isError) {
-        const banner = $('fee-alert-banner');
-        const text = $('fee-alert-text');
-        if (!banner || !text) return;
-        banner.className = `status-banner ${isError ? 'is-error' : 'is-info'}`;
-        text.textContent = msg;
-      }
-
-      // =====================================================================
-      // US11: Check-out & Automated Fee Engine Calculation
-      // =====================================================================
-      async function runAutomatedFeeCalculation(query, usePresetDefaults = false) {
-        const q = (query || $('manual-qr-input')?.value || '').trim();
+      function routeScannedToken(rawToken) {
+        const q = (rawToken || '').trim();
         if (!q) return;
+        const up = q.toUpperCase();
 
-        // If user clicked a preset vehicle card, pre-populate realistic demo parameters
-        if (usePresetDefaults) {
-          const isEvSlot = q.includes('2001') || q.includes('51K-888.99') || q.startsWith('EV-');
-          const isOvertimeSlot = q.includes('2002') || q.includes('30H-123.45');
-          $('sim-duration').value = isOvertimeSlot ? '3.5' : '2.5';
-          $('sim-overtime').value = isOvertimeSlot ? '60' : '30';
-          $('sim-kwh').value = isEvSlot ? '18.5' : '0';
-          $('sim-idle').value = isEvSlot ? '25' : '0';
+        // 1. Nếu đang có phiên ACTIVE khớp mã vé, thẻ từ hoặc biển số -> mở Check-out ngay
+        const activeMatch = (state.sessions || []).find((s) =>
+          s.status === 'ACTIVE' &&
+          (s.qr_token.toUpperCase() === up ||
+           (s.card_uid && s.card_uid.toUpperCase() === up) ||
+           s.license_plate.toUpperCase() === up)
+        );
+        if (activeMatch) {
+          switchGateTab('checkout');
+          runAutomatedFeeCalculation(activeMatch.card_uid || activeMatch.qr_token);
+          return;
         }
 
-        const payload = {
-          query: q,
-          durationHours: Number($('sim-duration')?.value) || 2.0,
-          overtimeHours: (Number($('sim-overtime')?.value) || 0) / 60.0,
-          evKwh: Number($('sim-kwh')?.value) || 0,
-          idleMinutes: (Number($('sim-idle')?.value) || 0)
-        };
+        // 2. Nếu là Vé tháng (QR-MP-... hoặc thẻ RFID-MP-...) hoặc Đặt chỗ trước (QR-BK-...) -> Check-in & Cấp thẻ từ
+        const matchedBooking = (state.bookings || []).find((b) =>
+          b.status === 'RESERVED' &&
+          (b.booking_code.toUpperCase() === up || b.license_plate.toUpperCase() === up)
+        );
+        const matchedPass = (state.monthlyPasses || []).find((m) =>
+          m.status === 'ACTIVE' &&
+          (m.pass_code.toUpperCase() === up ||
+           (m.card_uid && m.card_uid.toUpperCase() === up) ||
+           m.license_plate.toUpperCase() === up)
+        );
+        if (matchedBooking || matchedPass || up.startsWith('QR-BK-') || up.startsWith('QR-MP-')) {
+          switchGateTab('checkin-qr');
+          executeQrCheckIn(q);
+          return;
+        }
+
+        switchGateTab('checkout');
+        runAutomatedFeeCalculation(q);
+      }
+
+      // =====================================================================
+      // Automated Checkout Fee Engine (100% Auto-computed, zero manual override)
+      // =====================================================================
+      async function runAutomatedFeeCalculation(query) {
+        const q = (query || $('manual-qr-input')?.value || '').trim();
+        if (!q) return;
+        currentCheckoutQuery = q;
 
         const res = await fetch('/api/checkout-calculate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
+          body: JSON.stringify({ query: q })
         });
         const data = await res.json();
 
         if (!res.ok || !data.breakdown) {
-          setAlert(data.message || 'Không tìm thấy vé QR hoặc phương tiện cần tính phí.', true);
+          setBanner('fee-alert-banner', 'fee-alert-text', data.message || 'Không tìm thấy vé QR hoặc phiên đang đỗ.', 'error');
           return;
         }
 
         const b = data.breakdown;
-        setAlert(data.message, false);
+        currentCheckoutQuery = b.qr_token;
+        setBanner('fee-alert-banner', 'fee-alert-text', data.message, 'info');
+
+        const isBooking = Boolean(b.has_booking) && !b.is_monthly_pass;
+        const isWalkIn = !b.has_booking && !b.is_monthly_pass;
 
         $('fee-qr-preview').innerHTML = makeQrSvg(b.qr_token);
         $('fee-plate').textContent = b.license_plate;
         $('fee-slot-zone').textContent = `Ô ${b.slot_code} • ${b.zone_code}`;
-        $('fee-token-label').textContent = `Mã vé: ${b.qr_token}`;
+        $('fee-token-label').textContent = `Mã vé QR: ${b.qr_token}${b.is_monthly_pass ? ' (VÉ THÁNG)' : isWalkIn ? ' (VÃNG LAI)' : ' (ĐẶT TRƯỚC)'}`;
         $('fee-customer').textContent = b.customer_name;
         $('fee-checkin-time').textContent = fmtTime(b.check_in_time);
-        $('fee-expected-time').textContent = fmtTime(b.expected_end_time);
 
+        if ($('fee-expected-wrap')) {
+          if (isWalkIn) {
+            $('fee-expected-wrap').hidden = true;
+          } else {
+            $('fee-expected-wrap').hidden = false;
+            if ($('fee-expected-label')) $('fee-expected-label').textContent = b.is_monthly_pass ? 'Hình thức' : 'Giờ kết thúc đặt trước';
+            if ($('fee-expected-time')) $('fee-expected-time').textContent = b.is_monthly_pass ? 'Gói Vé tháng (Miễn phí gửi xe)' : fmtTime(b.expected_end_time);
+          }
+        }
+
+        if ($('auto-duration')) $('auto-duration').textContent = `${b.billed_hours} giờ`;
+        if ($('telemetry-overtime-card')) $('telemetry-overtime-card').hidden = !isBooking;
+        if ($('fee-engine-grid')) $('fee-engine-grid').style.gridTemplateColumns = isBooking ? '' : 'repeat(3, minmax(0, 1fr))';
+        if ($('auto-overtime')) $('auto-overtime').textContent = `${b.overtime_minutes} phút`;
+        if ($('auto-kwh')) $('auto-kwh').textContent = `${b.ev_kwh} kWh`;
+        if ($('auto-idle')) $('auto-idle').textContent = `${b.idle_minutes} phút`;
+
+        let itemNo = 1;
         const rows = [
           `<tr>
-            <td><strong>1. Phí đỗ xe cơ bản theo phân khu (${esc(b.zone_code)})</strong></td>
-            <td class="num">${b.billed_hours} giờ (Làm tròn block 30p) × ${vnd(b.hourly_rate)}/giờ</td>
+            <td><strong>${itemNo++}. ${b.is_monthly_pass ? `Vé tháng cố định (${esc(b.zone_code)})` : isWalkIn ? `Phí gửi xe vãng lai theo thực tế (${esc(b.zone_code)})` : `Phí đỗ xe cơ bản theo phân khu (${esc(b.zone_code)})`}</strong></td>
+            <td class="num">${b.is_monthly_pass ? 'Đã bao gồm trong hợp đồng Vé tháng (Miễn phí gửi xe)' : `${b.billed_hours} giờ × ${vnd(b.hourly_rate)}/giờ`}</td>
             <td class="t-right num"><strong>${vnd(b.base_fee)}</strong></td>
-          </tr>`,
-          `<tr>
-            <td><strong>2. Phụ phí quá giờ đặt trước (1.5x đơn giá khu)</strong></td>
-            <td class="num">${b.overtime_minutes > 15 ? `${b.overtime_minutes} phút vượt (&gt;15p ân hạn) → ${b.overtime_hours}h × ${vnd(b.hourly_rate)} × 1.5` : 'Trong ngưỡng 15 phút ân hạn (Miễn phụ phí)'}</td>
+          </tr>`
+        ];
+
+        // Chỉ hiển thị dòng Phụ phí quá giờ đặt trước cho khách có lịch đặt trước (không áp dụng cho khách vãng lai & vé tháng)
+        if (isBooking) {
+          rows.push(`<tr>
+            <td><strong>${itemNo++}. Phụ phí quá giờ đặt trước (${state.pricing?.overtime_multiplier || 1.5}x)</strong></td>
+            <td class="num">${b.overtime_minutes > 15 ? `${b.overtime_minutes} phút vượt (&gt;15p ân hạn) → ${b.overtime_hours}h × ${vnd(b.hourly_rate)} × ${state.pricing?.overtime_multiplier || 1.5}` : 'Trong ngưỡng 15 phút ân hạn (Miễn phụ phí)'}</td>
             <td class="t-right num"><strong>${vnd(b.overtime_surcharge)}</strong></td>
-          </tr>`,
+          </tr>`);
+        }
+
+        rows.push(
           `<tr>
-            <td><strong>3. Tiền điện sạc VinFast EV (4.500đ/kWh)</strong></td>
+            <td><strong>${itemNo++}. Tiền điện sạc VinFast EV (${vnd(b.ev_rate_per_kwh)}/kWh)</strong></td>
             <td class="num">${b.ev_kwh > 0 ? `${b.ev_kwh} kWh × ${vnd(b.ev_rate_per_kwh)}/kWh` : 'Không sử dụng trụ sạc điện'}</td>
             <td class="t-right num"><strong>${vnd(b.ev_charging_fee)}</strong></td>
           </tr>`,
           `<tr>
-            <td><strong>4. Phí chiếm trụ sạc sau khi đầy pin (1.000đ/phút)</strong></td>
-            <td class="num">${b.idle_minutes > 0 ? `${b.idle_minutes} phút tính phí (Đã trừ 10 phút miễn phí đầu) × 1.000đ` : 'Không phát sinh phí chiếm trụ'}</td>
+            <td><strong>${itemNo++}. Phí chiếm trụ sau sạc đầy</strong></td>
+            <td class="num">${b.idle_minutes > 0 ? `${b.idle_minutes} phút tính phí (Đã trừ 10p miễn phí đầu)` : 'Không phát sinh phí chiếm trụ'}</td>
             <td class="t-right num"><strong>${vnd(b.idle_fee)}</strong></td>
           </tr>`,
           `<tr class="row-total">
             <td colspan="2">TỔNG CỘNG PHÍ CHECK-OUT CẦN THU</td>
             <td class="t-right num">${vnd(b.total_fee)}</td>
           </tr>`
-        ];
+        );
 
         $('fee-breakdown-tbody').innerHTML = rows.join('');
         $('fee-total-display').textContent = vnd(b.total_fee);
         $('fee-formula-summary').textContent = b.formula_summary;
+        $('btn-confirm-checkout').disabled = false;
 
         document.querySelectorAll('.session-pick-btn').forEach((btn) => {
-          btn.classList.toggle('is-active', btn.getAttribute('data-token') === b.qr_token || btn.getAttribute('data-plate') === b.license_plate);
+          btn.classList.toggle('is-active', btn.getAttribute('data-token') === b.qr_token);
         });
       }
 
-      function renderActiveSessionsList() {
-        const activeSessions = (state.sessions || []).filter((s) => s.status === 'ACTIVE');
-        $('gate-active-count').textContent = activeSessions.length;
+      async function confirmCheckoutAndRelease() {
+        if (!currentCheckoutQuery) {
+          setBanner('fee-alert-banner', 'fee-alert-text', 'Chưa chọn phiên xe đang đỗ để thanh toán.', 'error');
+          return;
+        }
+        const btn = $('btn-confirm-checkout');
+        btn.disabled = true;
 
-        const listEl = $('active-session-list');
-        if (!listEl) return;
+        const payload = {
+          query: currentCheckoutQuery,
+          paymentMethod: $('checkout-payment-method')?.value || 'QR_TRANSFER',
+          actorName: getCurrentGateStaff().fullName
+        };
 
-        listEl.innerHTML = activeSessions.map((s) => `
-          <button type="button" class="session-pick-btn" data-token="${esc(s.qr_token)}" data-plate="${esc(s.license_plate)}">
-            <div>
-              <div style="font-weight:700; color:var(--navy-900);" class="num">${esc(s.qr_token)}</div>
-              <div style="font-size:12px; color:var(--text-2); margin-top:2px;">
-                <span class="plate-badge num">${esc(s.license_plate)}</span>
-                <span style="margin-left:6px;">${esc(s.customer_name)}</span>
-              </div>
+        const res = await fetch('/api/checkout-confirm', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        btn.disabled = false;
+
+        if (!res.ok) {
+          setBanner('fee-alert-banner', 'fee-alert-text', data.message || 'Không thể xác nhận thanh toán.', 'error');
+          return;
+        }
+
+        setBanner('fee-alert-banner', 'fee-alert-text', data.message, 'success');
+        currentCheckoutQuery = '';
+        await refreshState();
+      }
+
+      // =====================================================================
+      // QR Check-in for Reserved Vehicles
+      // =====================================================================
+      async function executeQrCheckIn(query) {
+        const q = (query || '').trim();
+        if (!q) return;
+
+        const res = await fetch('/api/checkin-qr', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query: q, actorName: getCurrentGateStaff().fullName })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          setBanner('checkin-qr-banner', null, data.message || 'Không thể check-in mã đặt chỗ này.', 'error');
+          return;
+        }
+        setBanner('checkin-qr-banner', null, data.message, 'success');
+        await refreshState();
+      }
+
+      function renderGateDispatchAlerts() {
+        const list = $('gate-dispatch-alerts');
+        const badge = $('gate-bell-badge');
+        const countLbl = $('gate-bell-count-lbl');
+        if (!list) return;
+        let currentUsername = 'gate_staff';
+        try {
+          const auth = JSON.parse(localStorage.getItem('smartpark_auth_user') || 'null');
+          if (auth && auth.username) currentUsername = auth.username.toLowerCase();
+        } catch {}
+
+        const myOpen = (state.incidents || []).filter((i) =>
+          i.status === 'OPEN' &&
+          ((i.assigned_username || '').toLowerCase() === currentUsername || (i.assigned_role || '').toUpperCase() === 'GATE_STAFF')
+        );
+
+        if (badge) {
+          badge.textContent = myOpen.length;
+          badge.hidden = myOpen.length === 0;
+        }
+        if (countLbl) countLbl.textContent = `${myOpen.length} lệnh đang chờ`;
+
+        list.innerHTML = myOpen.length ? myOpen.map((i) => `
+          <div class="bell-dd-item ${i.severity === 'HIGH' ? 'is-high' : ''}">
+            <div style="font-weight:700;font-size:13px;color:${i.severity === 'HIGH' ? 'var(--danger)' : 'var(--warn)'};">
+              #${i.id} • Vị trí ${esc(i.slot_code)} (${esc(i.zone_code)})
             </div>
-            <span class="zone-pill num">Ô ${esc(s.slot_code)}</span>
-          </button>
-        `).join('');
+            <div style="font-size:13px;color:var(--text);">${esc(i.title)}</div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:2px;">
+              <span style="font-size:11.5px;color:var(--text-3);" class="num">${fmtTime(i.created_at)}</span>
+              <button type="button" class="btn btn-success btn-sm" style="height:30px;font-size:12px;" data-gate-resolve-inc="${i.id}">Xác nhận Đã xử lý</button>
+            </div>
+          </div>
+        `).join('') : '<div style="padding:16px;text-align:center;font-size:13px;color:var(--text-3);">Hiện không có lệnh điều phối nào đang chờ xử lý.</div>';
 
-        listEl.querySelectorAll('.session-pick-btn').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const token = btn.getAttribute('data-token');
-            $('manual-qr-input').value = token;
-            runAutomatedFeeCalculation(token, true);
+        list.querySelectorAll('[data-gate-resolve-inc]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const id = Number(btn.getAttribute('data-gate-resolve-inc'));
+            btn.disabled = true;
+            await fetch(`/api/manager/incidents/${id}/resolve`, { method: 'PUT' });
+            await refreshState();
           });
         });
 
-        if (activeSessions[0]) {
-          $('manual-qr-input').value = activeSessions[0].qr_token;
-          runAutomatedFeeCalculation(activeSessions[0].qr_token, true);
+        // Cập nhật tóm tắt đối soát ca trực theo ngày giờ địa phương (VN UTC+7), khớp 100% với Backend C#
+        const toLocalYmd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const todayStr = toLocalYmd(new Date());
+        const completedToday = (state.sessions || []).filter((s) => {
+          if (s.status !== 'COMPLETED') return false;
+          const ts = s.check_out_time || s.check_in_time;
+          return ts && toLocalYmd(new Date(ts)) === todayStr;
+        });
+        const cashSum = completedToday.filter((s) => s.payment_method === 'CASH').reduce((a, s) => a + (s.fee_amount || 0), 0);
+        const qrSum = completedToday.filter((s) => s.payment_method !== 'CASH').reduce((a, s) => a + (s.fee_amount || 0), 0);
+        const activeCnt = (state.sessions || []).filter((s) => s.status === 'ACTIVE').length;
+        systemCashToday = cashSum;
+        if ($('gate-handover-preview')) {
+          $('gate-handover-preview').textContent = `Tiền mặt hệ thống: ${vnd(cashSum)} • Chuyển khoản QR: ${vnd(qrSum)} • Hoàn tất: ${completedToday.length} lượt • Xe tồn ca: ${activeCnt}`;
+        }
+        if ($('ho-actual-cash') && !actualCashTouched) {
+          $('ho-actual-cash').value = String(cashSum);
+        }
+        updateCashVarianceBadge();
+      }
+
+      function updateCashVarianceBadge() {
+        const badge = $('ho-variance-badge');
+        const reqStar = $('ho-reason-req');
+        const reasonInput = $('ho-variance-reason');
+        const actual = Math.max(0, Number($('ho-actual-cash')?.value || 0));
+        const diff = actual - systemCashToday;
+        if (badge) {
+          badge.classList.remove('is-short', 'is-over');
+          if (diff === 0) {
+            badge.textContent = 'Khớp 0đ';
+          } else if (diff < 0) {
+            badge.classList.add('is-short');
+            badge.textContent = `Thiếu ${diff.toLocaleString('vi-VN')}đ`;
+          } else {
+            badge.classList.add('is-over');
+            badge.textContent = `Thừa +${diff.toLocaleString('vi-VN')}đ`;
+          }
+        }
+        if (reqStar) reqStar.hidden = diff === 0;
+        if (reasonInput) {
+          reasonInput.style.borderColor = diff !== 0 ? 'var(--danger)' : '';
         }
       }
 
-      document.addEventListener('DOMContentLoaded', () => {
+      // =====================================================================
+      // Walk-in Vehicle Check-in & QR Ticket Generation
+      // =====================================================================
+      function populateWalkInSlotDropdown() {
+        const vType = $('wi-vtype')?.value || 'GAS_CAR';
+        const isEv = vType === 'EV_CAR' || vType === 'EV_BIKE';
+        const isBike = vType === 'GAS_BIKE' || vType === 'EV_BIKE';
+        const pcccOn = state.pricing?.pccc_basement_ev_lock !== false;
+        const inactiveZoneIds = new Set((state.zones || []).filter((z) => z.is_active === false).map((z) => z.id));
+
+        const avail = (state.slots || []).filter((s) => {
+          if (s.status !== 'AVAILABLE') return false;
+          if (inactiveZoneIds.has(s.zone_id)) return false;
+          if (isEv && pcccOn && s.slot_code.startsWith('TH-')) return false;
+          if (isEv && !s.slot_code.startsWith('EV-')) return false;
+          if (!isEv && s.slot_code.startsWith('EV-')) return false;
+          const slotIsBike = s.slot_code.includes('-X');
+          return isBike ? slotIsBike : !slotIsBike;
+        });
+
+        const sel = $('wi-slot');
+        if (!sel) return;
+        sel.innerHTML = `<option value="">Tự động cấp ô trống tối ưu (${avail.length} ô sẵn sàng)</option>` +
+          avail.slice(0, 40).map((s) => `<option value="${esc(s.slot_code)}">Ô ${esc(s.slot_code)} — Còn trống</option>`).join('');
+      }
+
+      async function handleWalkInSubmit(e) {
+        e.preventDefault();
+        const plate = $('wi-plate')?.value?.trim();
+        if (!plate) {
+          setBanner('walkin-banner', null, 'Vui lòng nhập biển số xe vãng lai.', 'error');
+          return;
+        }
+
+        const btn = $('btn-walkin-submit');
+        btn.disabled = true;
+        const res = await fetch('/api/checkin-walkin', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            licensePlate: plate,
+            vehicleType: $('wi-vtype')?.value || 'GAS_CAR',
+            preferredSlotCode: $('wi-slot')?.value || null,
+            customerName: $('wi-customer')?.value?.trim() || null,
+            actorName: getCurrentGateStaff().fullName
+          })
+        });
+        const data = await res.json();
+        btn.disabled = false;
+
+        if (!res.ok || !data.session) {
+          setBanner('walkin-banner', null, data.message || 'Không thể tiếp nhận xe vãng lai.', 'error');
+          return;
+        }
+
+        const s = data.session;
+        setBanner('walkin-banner', null, data.message, 'success');
+        $('wi-plate').value = '';
+        $('wi-customer').value = '';
+
+        $('walkin-ticket-result').hidden = false;
+        $('wi-qr-svg').innerHTML = makeQrSvg(s.qr_token);
+        $('wi-res-token').textContent = s.qr_token;
+        $('wi-res-slot').textContent = s.slot_code;
+        $('wi-res-plate').textContent = s.license_plate;
+        $('wi-res-time').textContent = fmtTime(s.check_in_time);
+
+        await refreshState();
+      }
+
+      // =====================================================================
+      // Render All Live Gate Tables & Counters
+      // =====================================================================
+      function renderAllGateViews() {
+        const activeSessions = (state.sessions || []).filter((s) => s.status === 'ACTIVE');
+        const reservedBookings = (state.bookings || []).filter((b) => b.status === 'RESERVED');
+        const availSlots = (state.slots || []).filter((s) => s.status === 'AVAILABLE');
+
+        $('gate-active-count').textContent = activeSessions.length;
+        $('gate-pending-count').textContent = reservedBookings.length;
+        $('gate-avail-count').textContent = availSlots.length;
+        $('tab-cnt-active').textContent = activeSessions.length;
+        $('tab-cnt-reserved').textContent = reservedBookings.length;
+        $('tab-cnt-all').textContent = (state.sessions || []).length;
+
+        // 1. Left column quick pick list
+        const listEl = $('active-session-list');
+        if (listEl) {
+          listEl.innerHTML = activeSessions.length ? activeSessions.map((s) => `
+            <button type="button" class="session-pick-btn ${s.qr_token === currentCheckoutQuery ? 'is-active' : ''}" data-token="${esc(s.qr_token)}">
+              <div>
+                <div style="font-weight:700; color:var(--navy-900); font-size:13px;" class="num">
+                  ${s.card_uid ? `${esc(s.card_uid)} • ` : ''}${esc(s.qr_token)}
+                  ${s.is_monthly_pass ? '<span class="zone-pill pill-green" style="font-size:10.5px;margin-left:4px;">Vé tháng</span>' : ''}
+                </div>
+                <div style="font-size:12px; color:var(--text-2); margin-top:2px;">
+                  <span class="plate-badge num">${esc(s.license_plate)}</span>
+                  <span style="margin-left:6px;">${esc(s.customer_name || 'Khách vãng lai')}</span>
+                </div>
+              </div>
+              <span class="zone-pill num">Ô ${esc(s.slot_code)}</span>
+            </button>
+          `).join('') : '<div style="font-size:13px;color:var(--text-3);padding:10px;">Hiện chưa có xe nào đang đỗ trong ca trực.</div>';
+
+          listEl.querySelectorAll('.session-pick-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const token = btn.getAttribute('data-token');
+              $('manual-qr-input').value = token;
+              switchGateTab('checkout');
+              runAutomatedFeeCalculation(token);
+            });
+          });
+        }
+
+        // 2A. Monthly Passes table (Tab 2 — QR Ticketless, không phát thẻ từ)
+        const mpTbody = $('monthly-passes-tbody');
+        if (mpTbody) {
+          const activePasses = (state.monthlyPasses || []).filter((m) => m.status === 'ACTIVE');
+          mpTbody.innerHTML = activePasses.length ? activePasses.map((m) => {
+            const insideSess = activeSessions.find((s) => s.slot_code === m.slot_code && s.license_plate === m.license_plate);
+            return `<tr>
+              <td class="num">
+                <strong>${esc(m.pass_code)}</strong>
+                <div style="margin-top:3px;"><span class="zone-pill pill-green" style="font-size:11px;">QR Ticketless • Miễn phí đỗ</span></div>
+              </td>
+              <td><span class="plate-badge num">${esc(m.license_plate)}</span><div style="font-size:12px;color:var(--text-2);margin-top:2px;">${esc(m.customer_name)}</div></td>
+              <td class="num"><span class="zone-pill">${esc(m.slot_code)}</span></td>
+              <td class="num" style="font-size:12.5px;">${fmtTime(m.end_date)}</td>
+              <td class="t-right">
+                ${insideSess
+                  ? `<button type="button" class="btn btn-outline btn-sm" data-mp-checkout="${esc(insideSess.qr_token)}">Đang đỗ → Quét ra</button>`
+                  : `<button type="button" class="btn btn-primary btn-sm" data-quick-checkin="${esc(m.pass_code)}">Check-in QR vào bãi</button>`}
+              </td>
+            </tr>`;
+          }).join('') : '<tr><td colspan="5" style="text-align:center;color:var(--text-3);padding:16px;">Chưa có hợp đồng vé tháng nào đang hiệu lực.</td></tr>';
+
+          mpTbody.querySelectorAll('[data-quick-checkin]').forEach((btn) => {
+            btn.addEventListener('click', () => executeQrCheckIn(btn.getAttribute('data-quick-checkin')));
+          });
+          mpTbody.querySelectorAll('[data-mp-checkout]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const code = btn.getAttribute('data-mp-checkout');
+              switchGateTab('checkout');
+              runAutomatedFeeCalculation(code);
+            });
+          });
+        }
+
+        // 2B. Reserved bookings table (Tab 2 — QR Ticketless + Nút Đổi ô trống khi bị đỗ nhầm)
+        const resTbody = $('reserved-bookings-tbody');
+        if (resTbody) {
+          resTbody.innerHTML = reservedBookings.length ? reservedBookings.map((b) => {
+            const minsUntil = Math.round((new Date(b.start_time).getTime() - Date.now()) / 60000);
+            const windowHint = minsUntil > 15
+              ? `<div style="font-size:11px;color:var(--warn);font-weight:600;">Sớm ${minsUntil}p (mở trước 15p)</div>`
+              : '<div style="font-size:11px;color:var(--success);font-weight:600;">Trong khung giờ Check-in</div>';
+            return `<tr>
+              <td class="num"><strong>${esc(b.booking_code)}</strong></td>
+              <td><span class="plate-badge num">${esc(b.license_plate)}</span><div style="font-size:12px;color:var(--text-2);margin-top:2px;">${esc(b.customer_name)}</div></td>
+              <td class="num"><span class="zone-pill">${esc(b.slot_code)}</span></td>
+              <td class="num" style="font-size:12.5px;">${fmtTime(b.start_time)}<br>→ ${fmtTime(b.end_time)}${windowHint}</td>
+              <td class="t-right">
+                <div style="display:inline-flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
+                  <button type="button" class="btn btn-outline btn-sm" style="height:32px;padding:0 9px;font-size:12px;" data-reassign-bk="${b.id}" title="Chuyển sang ô trống cùng khu nếu ô hiện tại bị xe khác đỗ nhầm">Đổi ô trống</button>
+                  <button type="button" class="btn btn-primary btn-sm" style="height:32px;" data-quick-checkin="${esc(b.booking_code)}">Check-in QR</button>
+                </div>
+              </td>
+            </tr>`;
+          }).join('') : '<tr><td colspan="5" style="text-align:center;color:var(--text-3);padding:18px;">Hiện không còn lịch đặt chỗ nào đang chờ vào cổng.</td></tr>';
+
+          resTbody.querySelectorAll('[data-quick-checkin]').forEach((btn) => {
+            btn.addEventListener('click', () => executeQrCheckIn(btn.getAttribute('data-quick-checkin')));
+          });
+          resTbody.querySelectorAll('[data-reassign-bk]').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+              const id = Number(btn.getAttribute('data-reassign-bk'));
+              btn.disabled = true;
+              const res = await fetch(`/api/bookings/${id}/reassign-slot`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ actorName: getCurrentGateStaff().fullName })
+              });
+              const data = await res.json();
+              btn.disabled = false;
+              setBanner('checkin-qr-banner', null, data.message || 'Đã điều chuyển ô đỗ thay thế.', res.ok ? 'success' : 'error');
+              await refreshState();
+            });
+          });
+        }
+
+        // 3. Walk-in slot dropdown (Tab 3)
+        populateWalkInSlotDropdown();
+
+        // 4. Shift log table (Tab 4) & Manager dispatch alerts
+        renderShiftLogTable();
+        renderGateDispatchAlerts();
+
+        // Kiểm tra ràng buộc phân ca Quản lý ca (PA 1) & Nhận ca bắt buộc trước khi vào làm
+        evaluateShiftGateLock();
+
+        // Auto-select first active session for checkout preview WITHOUT cluttering the manual QR input box
+        if (!currentCheckoutQuery && activeSessions[0]) {
+          runAutomatedFeeCalculation(activeSessions[0].qr_token);
+        } else if (!activeSessions.length) {
+          currentCheckoutQuery = '';
+          $('btn-confirm-checkout').disabled = true;
+          if ($('fee-breakdown-tbody')) {
+            $('fee-breakdown-tbody').innerHTML = '<tr><td colspan="3" style="text-align:center;color:var(--text-3);padding:16px;">Hiện chưa có xe nào đang đỗ trong bãi. Hãy Check-in xe đặt trước hoặc tiếp nhận xe vãng lai.</td></tr>';
+          }
+          if ($('fee-total-display')) $('fee-total-display').textContent = '0đ';
+          if ($('fee-formula-summary')) $('fee-formula-summary').textContent = 'Chưa có phiên xe đang đỗ để tính cước.';
+        }
+      }
+
+      function getCurrentGateStaff() {
+        let username = 'gate_staff';
+        let fullName = 'Đoàn Tiến Đạt';
         try {
           const auth = JSON.parse(localStorage.getItem('smartpark_auth_user') || 'null');
-          if (auth && auth.fullName) {
-            $('gate-staff-name').textContent = auth.fullName;
-          }
+          if (auth && auth.username) username = String(auth.username).toLowerCase();
+          if (auth && auth.fullName) fullName = auth.fullName;
         } catch {}
+        const matched = (state.users || []).find((u) => u.username.toLowerCase() === username);
+        if (matched) fullName = matched.full_name;
+        return { username, fullName };
+      }
 
-        renderActiveSessionsList();
+      function openReceiveShiftModal() {
+        const rsDlg = $('receive-shift-dialog');
+        const me = getCurrentGateStaff();
+        const myShifts = (state.shiftAssignments || []).filter((s) => (s.staff_username || '').toLowerCase() === me.username && s.status !== 'OFF');
+        const curShift = myShifts.find((s) => checkShiftTimeWindowClient(s.shift_type).ok);
+        if (!curShift || !rsDlg) return;
+        const expectedPrev = getExpectedPreviousShiftClient(curShift.shift_type);
+        const pending = (state.shiftHandovers || []).find((h) => {
+          if (h.status !== 'PENDING_ACK') return false;
+          const hoType = inferShiftTypeFromWindowClient(h.shift_window);
+          return !hoType || hoType === expectedPrev;
+        });
+        if (!pending) return;
+        // Chặn người bàn giao tự mở hộp thoại nhận ca của chính mình
+        if ((pending.submitted_username || '').toLowerCase() === me.username || pending.submitted_by === me.fullName) return;
+
+        activePendingHandoverId = pending.id;
+        if ($('rs-from-sub')) $('rs-from-sub').textContent = `Bàn giao từ: ${pending.submitted_by} (${pending.shift_window || 'Ca trước'})`;
+        if ($('rs-petty-cash')) $('rs-petty-cash').textContent = vnd(pending.petty_cash_handover ?? 500000);
+        if ($('rs-actual-cash')) $('rs-actual-cash').textContent = vnd(pending.actual_cash_total ?? pending.cash_total);
+        if ($('rs-cash-line')) {
+          const diff = Number(pending.cash_variance || 0);
+          $('rs-cash-line').innerHTML = `Tiền mặt hệ thống: <strong>${vnd(pending.cash_total)}</strong> • Chênh lệch: <strong style="color:${diff === 0 ? 'var(--success)' : 'var(--danger)'};">${diff === 0 ? 'Khớp 0đ' : `${diff > 0 ? '+' : ''}${diff.toLocaleString('vi-VN')}đ`}</strong> • Xe tồn ca: <strong>${pending.active_vehicles_count ?? 0}</strong>`;
+        }
+
+        const warnNotes = [];
+        if (pending.barrier_ok === false) warnNotes.push(`Barrier: ${pending.barrier_note || 'Lỗi'}`);
+        if (pending.qr_scanner_ok === false) warnNotes.push(`Camera / Máy quét QR: ${pending.qr_scanner_note || 'Lỗi'}`);
+        if (pending.walkie_printer_ok === false) warnNotes.push(`Bộ đàm & Máy in vé QR: ${pending.walkie_printer_note || 'Lỗi'}`);
+        if (pending.notes) warnNotes.push(pending.notes);
+
+        const warnBox = $('rs-warn-box');
+        if (warnBox) {
+          warnBox.hidden = !warnNotes.length;
+          warnBox.innerHTML = `<strong>Lưu ý tồn đọng từ ca trước:</strong><br>${warnNotes.map((n) => `• ${esc(n)}`).join('<br>')}`;
+        }
+
+        // Khóa cố định tên Nhân viên nhận ca = đúng tài khoản đang đăng nhập
+        if ($('rs-receiver-readonly')) $('rs-receiver-readonly').value = me.fullName;
+        if ($('rs-dispute-wrap')) $('rs-dispute-wrap').hidden = true;
+        if ($('rs-dispute-reason')) $('rs-dispute-reason').value = '';
+        if ($('rs-msg')) $('rs-msg').hidden = true;
+        if ($('btn-rs-reject')) $('btn-rs-reject').textContent = 'Báo sai lệch / Từ chối';
+        if (!rsDlg.open) rsDlg.showModal();
+      }
+
+      function getExpectedPreviousShiftClient(shiftType) {
+        const st = String(shiftType || 'MORNING').toUpperCase();
+        if (st === 'MORNING') return 'NIGHT';
+        if (st === 'AFTERNOON') return 'MORNING';
+        return 'AFTERNOON';
+      }
+
+      function inferShiftTypeFromWindowClient(shiftWindow) {
+        const w = String(shiftWindow || '').toLowerCase();
+        if (w.includes('sáng') || w.includes('06:00 - 14:00')) return 'MORNING';
+        if (w.includes('chiều') || w.includes('14:00 - 22:00')) return 'AFTERNOON';
+        if (w.includes('đêm') || w.includes('22:00 - 06:00')) return 'NIGHT';
+        return null;
+      }
+
+      function checkShiftTimeWindowClient(shiftType) {
+        const now = new Date();
+        const mins = now.getHours() * 60 + now.getMinutes();
+        const nowStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        const curShift = (mins >= 6 * 60 && mins < 14 * 60)
+          ? 'Ca Sáng (06:00 - 14:00)'
+          : (mins >= 14 * 60 && mins < 22 * 60)
+            ? 'Ca Chiều (14:00 - 22:00)'
+            : 'Ca Đêm (22:00 - 06:00)';
+
+        const st = String(shiftType || 'MORNING').toUpperCase();
+        if (st === 'MORNING') {
+          if (mins >= 5 * 60 + 45 && mins < 14 * 60) return { ok: true, status: 'OK', nowStr, curShift };
+          if (mins < 5 * 60 + 45) {
+            return {
+              ok: false, status: 'TOO_EARLY', nowStr, curShift,
+              title: 'Chưa đến khung giờ vào Ca Sáng (06:00 - 14:00)',
+              desc: `Hiện tại là ${nowStr} (đang trong ${curShift}). Hệ thống chỉ cho phép nhận ca sớm tối đa 15 phút (mở từ 05:45) — bạn chưa thể vào ca lúc này.`
+            };
+          }
+          return {
+            ok: false, status: 'EXPIRED', nowStr, curShift,
+            title: 'Đã qua khung giờ Ca Sáng (06:00 - 14:00)',
+            desc: `Hiện tại là ${nowStr} (đang trong ${curShift}). Khung giờ trực Ca Sáng của bạn đã kết thúc lúc 14:00 — không thể xác nhận nhận ca hoặc vận hành cổng ngoài giờ trực.`
+          };
+        }
+
+        if (st === 'AFTERNOON') {
+          if (mins >= 13 * 60 + 45 && mins < 22 * 60) return { ok: true, status: 'OK', nowStr, curShift };
+          if (mins < 13 * 60 + 45) {
+            return {
+              ok: false, status: 'TOO_EARLY', nowStr, curShift,
+              title: 'Chưa đến khung giờ vào Ca Chiều (14:00 - 22:00)',
+              desc: `Hiện tại là ${nowStr} (đang trong ${curShift}). Hệ thống chỉ cho phép nhận ca sớm tối đa 15 phút (mở từ 13:45) — bạn chưa thể vào ca lúc này.`
+            };
+          }
+          return {
+            ok: false, status: 'EXPIRED', nowStr, curShift,
+            title: 'Đã qua khung giờ Ca Chiều (14:00 - 22:00)',
+            desc: `Hiện tại là ${nowStr} (đang trong ${curShift}). Khung giờ trực Ca Chiều của bạn đã kết thúc lúc 22:00 — không thể xác nhận nhận ca hoặc vận hành cổng ngoài giờ trực.`
+          };
+        }
+
+        // NIGHT (22:00 - 06:00, mở sớm từ 21:45)
+        if (mins >= 21 * 60 + 45 || mins < 6 * 60) return { ok: true, status: 'OK', nowStr, curShift };
+        if (mins < 14 * 60) {
+          return {
+            ok: false, status: 'EXPIRED', nowStr, curShift,
+            title: 'Đã qua khung giờ Ca Đêm (22:00 - 06:00)',
+            desc: `Hiện tại là ${nowStr} (đang trong ${curShift}). Khung giờ trực Ca Đêm của bạn đã kết thúc lúc 06:00 — không thể xác nhận nhận ca hoặc vận hành cổng ngoài giờ trực.`
+          };
+        }
+        return {
+          ok: false, status: 'TOO_EARLY', nowStr, curShift,
+          title: 'Chưa đến khung giờ vào Ca Đêm (22:00 - 06:00)',
+          desc: `Hiện tại là ${nowStr} (đang trong ${curShift}). Hệ thống chỉ cho phép nhận ca sớm tối đa 15 phút (mở từ 21:45) — bạn chưa thể vào ca lúc này.`
+        };
+      }
+
+      function evaluateShiftGateLock() {
+        const me = getCurrentGateStaff();
+        const lockBox = $('gate-shift-lock-banner');
+        const mainConsole = $('gate-console-main');
+        const receiveBtn = $('btn-gate-receive-shift');
+        const lockRecBtn = $('btn-lock-open-receive');
+        const lockNoHoBtn = $('btn-lock-open-no-ho');
+        const lockTitle = $('gate-lock-title');
+        const lockDesc = $('gate-lock-desc');
+
+        const pendingHo = (state.shiftHandovers || []).find((h) => h.status === 'PENDING_ACK');
+        const disputedHo = (state.shiftHandovers || []).find((h) => h.status === 'DISPUTED');
+        const myShifts = (state.shiftAssignments || []).filter((s) => (s.staff_username || '').toLowerCase() === me.username);
+        const myActiveShifts = myShifts.filter((s) => s.status === 'ON_DUTY' || s.status === 'STANDBY');
+        const myActiveShift = myActiveShifts.find((s) => checkShiftTimeWindowClient(s.shift_type).ok) || myActiveShifts[0] || null;
+
+        if (myActiveShift && $('ho-shift-window')) {
+          $('ho-shift-window').value = myActiveShift.shift_label;
+        }
+
+        const isMyOwnPending = pendingHo && (
+          (pendingHo.submitted_username || '').toLowerCase() === me.username ||
+          pendingHo.submitted_by === me.fullName
+        );
+
+        // Mặc định ẩn các nút nhận ca / mở ca trên banner khóa
+        if (receiveBtn) receiveBtn.hidden = true;
+        if (lockRecBtn) lockRecBtn.hidden = true;
+        if (lockNoHoBtn) lockNoHoBtn.hidden = true;
+
+        // 1. Chính người vừa bàn giao ca -> khóa cổng, chờ NV ca sau nhận
+        if (isMyOwnPending) {
+          if (lockBox) lockBox.hidden = false;
+          if (mainConsole) mainConsole.hidden = true;
+          if (lockTitle) lockTitle.textContent = `Bạn đã chốt ca & bàn giao (${pendingHo.shift_code})`;
+          if (lockDesc) lockDesc.textContent = `Phiếu bàn giao của bạn đang ở trạng thái Chờ NV ca sau xác nhận. Bạn không thể tự nhận lại ca của chính mình — vui lòng đăng xuất để nhân sự ca tiếp theo đăng nhập nhận ca.`;
+          return;
+        }
+
+        // 2. Bàn giao ca đang có tranh chấp / từ chối -> khóa chờ Quản lý ca can thiệp phân xử
+        if (disputedHo) {
+          if (lockBox) lockBox.hidden = false;
+          if (mainConsole) mainConsole.hidden = true;
+          if (lockTitle) lockTitle.textContent = `Bàn giao ca ${disputedHo.shift_code} đang chờ Quản lý ca phân xử`;
+          if (lockDesc) lockDesc.textContent = `NV nhận ca (${disputedHo.disputed_by}) đã báo sai lệch: "${disputedHo.dispute_reason}". Trạm Cổng sẽ tự mở khóa ngay sau khi Quản lý ca can thiệp chốt phân xử.`;
+          return;
+        }
+
+        // 3. NV không có lịch trực được Quản lý ca phân công (hoặc đang OFF) -> khóa cổng (PA 1)
+        if (!myActiveShift) {
+          if (lockBox) lockBox.hidden = false;
+          if (mainConsole) mainConsole.hidden = true;
+          if (lockTitle) lockTitle.textContent = 'Bạn chưa có lịch trực ca được phân công';
+          if (lockDesc) lockDesc.textContent = `Tài khoản ${me.fullName} hiện đang ở trạng thái Nghỉ ca (OFF) hoặc chưa được Quản lý ca xếp lịch trực. Vui lòng liên hệ Quản lý ca phân ca trực trước khi vận hành Trạm Cổng.`;
+          return;
+        }
+
+        // 3B. Kiểm tra đúng khung giờ ca thực tế (Chặn vào quá sớm >15p hoặc đã qua khung giờ ca!)
+        const timeCheck = checkShiftTimeWindowClient(myActiveShift.shift_type);
+        if (!timeCheck.ok) {
+          const rsDlg = $('receive-shift-dialog');
+          if (rsDlg && rsDlg.open) rsDlg.close();
+          if (lockBox) lockBox.hidden = false;
+          if (mainConsole) mainConsole.hidden = true;
+          if (lockTitle) lockTitle.textContent = timeCheck.title;
+          if (lockDesc) lockDesc.textContent = `${timeCheck.desc} (Tài khoản: ${me.fullName} • Nếu có đổi ca đột xuất, vui lòng nhờ Quản lý ca điều chỉnh phân ca sang ${timeCheck.curShift}).`;
+          return;
+        }
+
+        // 4. NV có ca được phân công đúng giờ VÀ có bàn giao PENDING_ACK từ ĐÚNG CA LIỀN TRƯỚC -> BẮT BUỘC nhận ca trước khi vào làm!
+        const expectedPrev = getExpectedPreviousShiftClient(myActiveShift.shift_type);
+        const matchingPendingHo = (state.shiftHandovers || []).find((h) => {
+          if (h.status !== 'PENDING_ACK') return false;
+          const hoType = inferShiftTypeFromWindowClient(h.shift_window);
+          return !hoType || hoType === expectedPrev;
+        });
+
+        if (matchingPendingHo) {
+          if (receiveBtn) {
+            receiveBtn.hidden = false;
+            if ($('gate-pending-ho-cnt')) $('gate-pending-ho-cnt').textContent = '1';
+          }
+          if (lockBox) lockBox.hidden = false;
+          if (mainConsole) mainConsole.hidden = true;
+          if (lockRecBtn) lockRecBtn.hidden = false;
+          if (lockTitle) lockTitle.textContent = `Vui lòng xác nhận Nhận ca trước khi bắt đầu (${myActiveShift.shift_label})`;
+          if (lockDesc) lockDesc.textContent = `${matchingPendingHo.submitted_by} đã chốt ${matchingPendingHo.shift_window} và bàn giao quỹ tiền lẻ ${vnd(matchingPendingHo.petty_cash_handover ?? 500000)}. Bạn cần kiểm tra và xác nhận Nhận ca đầu tiên mới được mở Trạm Cổng làm việc.`;
+          if (!autoOpenedReceiveOnce) {
+            autoOpenedReceiveOnce = true;
+            setTimeout(() => openReceiveShiftModal(), 120);
+          }
+          return;
+        }
+
+        // 4B. Ca trước chưa bàn giao (KHÔNG có PENDING_ACK) nhưng NV ca mới đang ở STANDBY -> bắt buộc tự kiểm đếm đầu ca!
+        if (myActiveShift.status === 'STANDBY') {
+          if (lockBox) lockBox.hidden = false;
+          if (mainConsole) mainConsole.hidden = true;
+          if (lockNoHoBtn) lockNoHoBtn.hidden = false;
+          if (lockTitle) lockTitle.textContent = `Ca trước chưa gửi phiếu bàn giao (${myActiveShift.shift_label})`;
+          if (lockDesc) lockDesc.textContent = `Hệ thống chưa ghi nhận phiếu bàn giao từ ca trước. Để bảo vệ trách nhiệm quỹ và thiết bị, bạn cần tự kiểm đếm quỹ tiền lẻ thực tế trong két và 3 thiết bị cổng để mở ca mới (hoặc báo Quản lý ca xử lý).`;
+          if (!autoOpenedNoHoOnce) {
+            autoOpenedNoHoOnce = true;
+            setTimeout(() => openNoHandoverStartModal(myActiveShift), 120);
+          }
+          return;
+        }
+
+        // 5. Hợp lệ (Đã nhận ca / mở ca ON_DUTY đúng khung giờ & không vướng bàn giao) -> Mở toàn bộ Trạm Cổng làm việc!
+        if (lockBox) lockBox.hidden = true;
+        if (mainConsole) mainConsole.hidden = false;
+      }
+
+      function openNoHandoverStartModal(shiftObj) {
+        const dlg = $('no-handover-start-dialog');
+        if (!dlg) return;
+        const me = getCurrentGateStaff();
+        const myShifts = (state.shiftAssignments || []).filter((s) => (s.staff_username || '').toLowerCase() === me.username && s.status !== 'OFF');
+        const shift = shiftObj || myShifts.find((s) => checkShiftTimeWindowClient(s.shift_type).ok) || myShifts[0];
+        if ($('nh-shift-sub')) $('nh-shift-sub').textContent = `${shift ? shift.shift_label : 'Ca hiện tại'} • Ghi nhận đầu ca & báo Quản lý ca`;
+        if ($('nh-staff-readonly')) $('nh-staff-readonly').value = me.fullName;
+        if ($('nh-petty-cash')) $('nh-petty-cash').value = '500000';
+        if ($('nh-barrier-ok')) $('nh-barrier-ok').checked = true;
+        if ($('nh-qr-ok')) $('nh-qr-ok').checked = true;
+        if ($('nh-wp-ok')) $('nh-wp-ok').checked = true;
+        if ($('nh-notes')) $('nh-notes').value = '';
+        if ($('nh-msg')) $('nh-msg').hidden = true;
+        if (!dlg.open) dlg.showModal();
+      }
+
+      function renderShiftLogTable() {
+        const tbody = $('shift-log-tbody');
+        if (!tbody) return;
+        const q = ($('log-search')?.value || '').trim().toUpperCase();
+        const st = $('log-status-filter')?.value || 'ALL';
+
+        const filtered = (state.sessions || []).filter((s) => {
+          if (st !== 'ALL' && s.status !== st) return false;
+          if (q) {
+            const hay = `${s.qr_token} ${s.license_plate} ${s.slot_code} ${s.customer_name || ''}`.toUpperCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        tbody.innerHTML = filtered.length ? filtered.map((s) => `
+          <tr>
+            <td class="num">
+              <strong>${esc(s.qr_token)}</strong>
+              ${s.card_uid ? `<div style="font-size:11.5px;color:var(--blue-700);font-weight:600;">Thẻ: ${esc(s.card_uid)}</div>` : ''}
+            </td>
+            <td><span class="plate-badge num">${esc(s.license_plate)}</span><div style="font-size:12px;color:var(--text-2);margin-top:2px;">${esc(s.customer_name || 'Khách vãng lai')}</div></td>
+            <td class="num"><span class="zone-pill">${esc(s.slot_code)}</span></td>
+            <td class="num" style="font-size:12.5px;">Vào: ${fmtTime(s.check_in_time)}<br>${s.check_out_time ? `Ra: ${fmtTime(s.check_out_time)}` : '<span style="color:var(--blue-700);">Đang đỗ tại bãi</span>'}</td>
+            <td class="t-right num"><strong>${s.status === 'COMPLETED' ? vnd(s.fee_amount) : '—'}</strong></td>
+            <td>
+              ${s.status === 'ACTIVE'
+                ? '<span class="zone-pill pill-amber">Đang đỗ</span>'
+                : `<span class="zone-pill pill-green">${s.is_monthly_pass ? 'Vé tháng' : `Đã thu (${s.payment_method === 'QR_TRANSFER' ? 'QR' : 'Tiền mặt'})`}</span>`}
+            </td>
+          </tr>
+        `).join('') : '<tr><td colspan="6" style="text-align:center;color:var(--text-3);padding:18px;">Không tìm thấy lượt xe nào khớp bộ lọc.</td></tr>';
+      }
+
+      document.addEventListener('DOMContentLoaded', () => {
+        const meInit = getCurrentGateStaff();
+        if ($('gate-staff-name')) $('gate-staff-name').textContent = meInit.fullName;
+        if ($('ho-staff-badge')) $('ho-staff-badge').textContent = `NV: ${meInit.fullName.split('(')[0].trim()}`;
+
+        const rsDlg = $('receive-shift-dialog');
+        // Ngăn bấm ESC đóng modal bắt buộc nhận ca để vào làm chui
+        rsDlg?.addEventListener('cancel', (e) => e.preventDefault());
+        $('btn-gate-receive-shift')?.addEventListener('click', openReceiveShiftModal);
+        $('btn-lock-open-receive')?.addEventListener('click', openReceiveShiftModal);
+        $('btn-lock-open-no-ho')?.addEventListener('click', () => openNoHandoverStartModal());
+        $('btn-lock-refresh')?.addEventListener('click', refreshState);
+
+        // Modal Bắt đầu ca khi ca trước chưa bàn giao
+        const nhDlg = $('no-handover-start-dialog');
+        nhDlg?.addEventListener('cancel', (e) => e.preventDefault());
+        async function submitNoHandoverStart(reportIncident) {
+          const me = getCurrentGateStaff();
+          const msgEl = $('nh-msg');
+          const notes = $('nh-notes')?.value?.trim() || '';
+          if (reportIncident && !notes) {
+            if (msgEl) {
+              msgEl.hidden = false;
+              msgEl.textContent = 'Vui lòng mô tả chi tiết tình trạng thiếu quỹ hoặc hỏng thiết bị trước khi gửi báo Quản lý ca.';
+            }
+            $('nh-notes')?.focus();
+            return;
+          }
+          if (msgEl) msgEl.hidden = true;
+          const btnConfirm = $('btn-nh-confirm');
+          const btnReport = $('btn-nh-report');
+          if (btnConfirm) btnConfirm.disabled = true;
+          if (btnReport) btnReport.disabled = true;
+
+          const res = await fetch('/api/gate/start-shift-no-handover', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              staffUsername: me.username,
+              staffName: me.fullName,
+              actualPettyCash: Math.max(0, Math.round(Number($('nh-petty-cash')?.value || 500000))),
+              barrierOk: Boolean($('nh-barrier-ok')?.checked),
+              qrScannerOk: Boolean($('nh-qr-ok')?.checked),
+              walkiePrinterOk: Boolean($('nh-wp-ok')?.checked),
+              issueNotes: notes,
+              reportIncidentToManager: reportIncident
+            })
+          });
+          const data = await res.json();
+          if (btnConfirm) btnConfirm.disabled = false;
+          if (btnReport) btnReport.disabled = false;
+          if (!res.ok) {
+            if (msgEl) { msgEl.hidden = false; msgEl.textContent = data.message || 'Không thể mở ca mới.'; }
+            return;
+          }
+          nhDlg?.close();
+          if ($('gate-handover-msg')) {
+            $('gate-handover-msg').hidden = false;
+            $('gate-handover-msg').style.color = reportIncident ? 'var(--danger)' : 'var(--success)';
+            $('gate-handover-msg').textContent = data.message || 'Đã mở ca mới thành công.';
+          }
+          await refreshState();
+        }
+        $('btn-nh-confirm')?.addEventListener('click', () => submitNoHandoverStart(false));
+        $('btn-nh-report')?.addEventListener('click', () => submitNoHandoverStart(true));
+
+        $('btn-rs-confirm')?.addEventListener('click', async () => {
+          if (!activePendingHandoverId) return;
+          const btn = $('btn-rs-confirm');
+          btn.disabled = true;
+          const me = getCurrentGateStaff();
+          const res = await fetch(`/api/shift-handovers/${activePendingHandoverId}/acknowledge`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ acknowledgedBy: me.fullName, acknowledgedUsername: me.username })
+          });
+          const data = await res.json();
+          btn.disabled = false;
+          if (!res.ok) {
+            if ($('rs-msg')) { $('rs-msg').hidden = false; $('rs-msg').textContent = data.message || 'Không thể xác nhận nhận ca.'; }
+            return;
+          }
+          rsDlg?.close();
+          if ($('gate-handover-msg')) {
+            $('gate-handover-msg').hidden = false;
+            $('gate-handover-msg').style.color = 'var(--success)';
+            $('gate-handover-msg').textContent = data.message || 'Đã xác nhận nhận ca mới thành công.';
+          }
+          await refreshState();
+        });
+
+        $('btn-rs-reject')?.addEventListener('click', async () => {
+          if (!activePendingHandoverId) return;
+          const wrap = $('rs-dispute-wrap');
+          const reasonInput = $('rs-dispute-reason');
+          const msgEl = $('rs-msg');
+          if (wrap && wrap.hidden) {
+            wrap.hidden = false;
+            $('btn-rs-reject').textContent = 'Gửi Từ chối tới Quản lý ca';
+            reasonInput?.focus();
+            return;
+          }
+          const reason = reasonInput?.value?.trim() || '';
+          if (!reason) {
+            if (msgEl) { msgEl.hidden = false; msgEl.textContent = 'Vui lòng nhập lý do sai lệch trước khi gửi từ chối.'; }
+            reasonInput?.focus();
+            return;
+          }
+          const btn = $('btn-rs-reject');
+          btn.disabled = true;
+          const me = getCurrentGateStaff();
+          const res = await fetch(`/api/shift-handovers/${activePendingHandoverId}/dispute`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ disputedBy: me.fullName, disputedUsername: me.username, disputeReason: reason })
+          });
+          const data = await res.json();
+          btn.disabled = false;
+          rsDlg?.close();
+          await refreshState();
+        });
+
+        document.querySelectorAll('[data-gate-tab]').forEach((btn) => {
+          btn.addEventListener('click', () => switchGateTab(btn.getAttribute('data-gate-tab')));
+        });
 
         $('btn-toggle-camera')?.addEventListener('click', startCameraScanner);
         $('qr-file-input')?.addEventListener('change', (e) => {
@@ -950,13 +2079,151 @@
 
         $('manual-qr-form')?.addEventListener('submit', (e) => {
           e.preventDefault();
-          runAutomatedFeeCalculation($('manual-qr-input')?.value, false);
+          routeScannedToken($('manual-qr-input')?.value);
         });
 
-        $('fee-simulator-form')?.addEventListener('submit', (e) => {
-          e.preventDefault();
-          runAutomatedFeeCalculation($('manual-qr-input')?.value, false);
+        $('btn-confirm-checkout')?.addEventListener('click', confirmCheckoutAndRelease);
+
+        $('wi-vtype')?.addEventListener('change', populateWalkInSlotDropdown);
+        $('walkin-form')?.addEventListener('submit', handleWalkInSubmit);
+
+        $('log-search')?.addEventListener('input', renderShiftLogTable);
+        $('log-status-filter')?.addEventListener('change', renderShiftLogTable);
+        $('btn-refresh-gate')?.addEventListener('click', refreshState);
+
+        // Bell Dropdown Toggle
+        const bellBtn = $('gate-bell-btn');
+        const bellDd = $('gate-bell-dropdown');
+        bellBtn?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const willOpen = bellDd.hidden;
+          bellDd.hidden = !willOpen;
+          bellBtn.setAttribute('aria-expanded', String(willOpen));
         });
+        document.addEventListener('click', (e) => {
+          if (bellDd && !bellDd.hidden && !$('gate-bell-wrap')?.contains(e.target)) {
+            bellDd.hidden = true;
+            bellBtn?.setAttribute('aria-expanded', 'false');
+          }
+        });
+
+        // Kiểm đếm & Bàn giao ca Thực tế (Không thẻ từ, 3 thiết bị QR: Barrier, Camera QR, Bộ đàm & Máy in)
+        const openHoBtn = $('btn-open-handover-confirm');
+        const hoDlg = $('handover-confirm-dialog');
+
+        $('ho-actual-cash')?.addEventListener('input', () => {
+          actualCashTouched = true;
+          updateCashVarianceBadge();
+        });
+
+        document.querySelectorAll('[data-dev-toggle]').forEach((group) => {
+          const devKey = group.getAttribute('data-dev-toggle');
+          const noteInput = $(`ho-dev-note-${devKey}`);
+          group.querySelectorAll('.seg-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const val = btn.getAttribute('data-val');
+              group.setAttribute('data-state', val);
+              group.querySelectorAll('.seg-btn').forEach((b) => {
+                b.classList.remove('is-ok', 'is-err');
+                if (b === btn) b.classList.add(val === 'ok' ? 'is-ok' : 'is-err');
+              });
+              if (noteInput) {
+                noteInput.hidden = val === 'ok';
+                if (val === 'err') noteInput.focus();
+              }
+            });
+          });
+        });
+
+        function collectHandoverPayload() {
+          const me = getCurrentGateStaff();
+          const devOk = (k) => document.querySelector(`[data-dev-toggle="${k}"]`)?.getAttribute('data-state') !== 'err';
+          const actualCash = Math.max(0, Math.round(Number($('ho-actual-cash')?.value || 0)));
+          return {
+            submittedUsername: me.username,
+            submittedBy: me.fullName,
+            submittedRole: 'GATE_STAFF',
+            shiftWindow: $('ho-shift-window')?.value || 'Ca Sáng (06:00 - 14:00)',
+            actualCashTotal: actualCash,
+            varianceReason: $('ho-variance-reason')?.value?.trim() || '',
+            pettyCashHandover: Math.max(0, Math.round(Number($('ho-petty-cash')?.value || 500000))),
+            barrierOk: devOk('barrier'),
+            barrierNote: $('ho-dev-note-barrier')?.value?.trim() || '',
+            qrScannerOk: devOk('qr'),
+            qrScannerNote: $('ho-dev-note-qr')?.value?.trim() || '',
+            walkiePrinterOk: devOk('wp'),
+            walkiePrinterNote: $('ho-dev-note-wp')?.value?.trim() || '',
+            notes: $('gate-handover-notes')?.value?.trim() || ''
+          };
+        }
+
+        openHoBtn?.addEventListener('click', () => {
+          const p = collectHandoverPayload();
+          const diff = p.actualCashTotal - systemCashToday;
+          const msgEl = $('gate-handover-msg');
+          if (diff !== 0 && !p.varianceReason) {
+            if (msgEl) {
+              msgEl.hidden = false;
+              msgEl.style.color = 'var(--danger)';
+              msgEl.textContent = 'Tiền thu thực tế đang chênh lệch so với hệ thống. Vui lòng nhập Lý do lệch bắt buộc.';
+            }
+            $('ho-variance-reason')?.focus();
+            return;
+          }
+          if (msgEl) msgEl.hidden = true;
+
+          const faulty = [];
+          if (!p.barrierOk) faulty.push(`Barrier: ${p.barrierNote || 'Lỗi'}`);
+          if (!p.qrScannerOk) faulty.push(`Camera / Máy quét QR: ${p.qrScannerNote || 'Lỗi'}`);
+          if (!p.walkiePrinterOk) faulty.push(`Bộ đàm & Máy in vé QR: ${p.walkiePrinterNote || 'Lỗi'}`);
+
+          if ($('ho-dlg-summary')) {
+            $('ho-dlg-summary').innerHTML = `
+              <div style="font-size:13.5px;color:var(--text-2);">Kiểm tra lại thông tin kiểm đếm trước khi chốt ca và chuyển sang trạng thái <strong>Chờ NV ca sau nhận</strong>:</div>
+              <div style="padding:12px 14px;border-radius:9px;background:var(--bg);border:1px solid var(--border);font-size:13px;display:flex;flex-direction:column;gap:6px;">
+                <div>Nhân sự &amp; Ca trực: <strong>${esc(p.submittedBy)}</strong> • <strong class="num">${esc(p.shiftWindow)}</strong></div>
+                <div class="num">Tiền mặt thực tế / Hệ thống: <strong>${vnd(p.actualCashTotal)}</strong> / ${vnd(systemCashToday)} (<strong style="color:${diff === 0 ? 'var(--success)' : 'var(--danger)'};">${diff === 0 ? 'Khớp 0đ' : `${diff > 0 ? '+' : ''}${diff.toLocaleString('vi-VN')}đ`}</strong>)</div>
+                ${diff !== 0 ? `<div>Lý do lệch: <strong style="color:var(--danger);">${esc(p.varianceReason)}</strong></div>` : ''}
+                <div class="num">Tiền lẻ giao lại ca sau: <strong>${vnd(p.pettyCashHandover)}</strong></div>
+                <div>Thiết bị cổng: <strong style="color:${faulty.length ? 'var(--danger)' : 'var(--success)'};">${faulty.length ? esc(faulty.join(' • ')) : 'Tất cả 3 thiết bị hoạt động Tốt'}</strong></div>
+                <div>Dặn dò ca sau: <strong>${esc(p.notes || 'Không có ghi chú thêm')}</strong></div>
+              </div>`;
+          }
+          if (hoDlg && !hoDlg.open) hoDlg.showModal();
+        });
+
+        $('btn-ho-cancel')?.addEventListener('click', () => hoDlg?.close());
+        $('btn-ho-cancel-x')?.addEventListener('click', () => hoDlg?.close());
+
+        $('btn-ho-confirm-final')?.addEventListener('click', async () => {
+          const btn = $('btn-ho-confirm-final');
+          btn.disabled = true;
+          const payload = collectHandoverPayload();
+
+          const res = await fetch('/api/shift-handovers', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          const data = await res.json();
+          btn.disabled = false;
+          hoDlg?.close();
+
+          const msgEl = $('gate-handover-msg');
+          if (msgEl) {
+            msgEl.hidden = false;
+            msgEl.style.color = res.ok ? 'var(--success)' : 'var(--danger)';
+            msgEl.textContent = data.message || (res.ok ? 'Đã gửi bàn giao ca thành công.' : 'Không thể gửi bàn giao ca.');
+          }
+          if (res.ok) {
+            if ($('gate-handover-notes')) $('gate-handover-notes').value = '';
+            if ($('ho-variance-reason')) $('ho-variance-reason').value = '';
+            actualCashTouched = false;
+            await refreshState();
+          }
+        });
+
+        renderAllGateViews();
       });
     })();
   </script>
