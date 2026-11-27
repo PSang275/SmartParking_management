@@ -1062,9 +1062,7 @@
         else banner.innerHTML = `<span>${esc(msg)}</span>`;
       }
 
-      // =====================================================================
-      // Camera QR Scanner (WebRTC getUserMedia + jsQR frame decoder)
-      // =====================================================================
+    // US21: Quét Camera QR (WebRTC + jsQR)
       async function startCameraScanner() {
         const video = $('qr-video');
         const placeholder = $('camera-placeholder');
@@ -1162,7 +1160,6 @@
         if (!q) return;
         const up = q.toUpperCase();
 
-        // 1. Nếu đang có phiên ACTIVE khớp mã vé, thẻ từ hoặc biển số -> mở Check-out ngay
         const activeMatch = (state.sessions || []).find((s) =>
           s.status === 'ACTIVE' &&
           (s.qr_token.toUpperCase() === up ||
@@ -1175,7 +1172,6 @@
           return;
         }
 
-        // 2. Nếu là Vé tháng (QR-MP-... hoặc thẻ RFID-MP-...) hoặc Đặt chỗ trước (QR-BK-...) -> Check-in & Cấp thẻ từ
         const matchedBooking = (state.bookings || []).find((b) =>
           b.status === 'RESERVED' &&
           (b.booking_code.toUpperCase() === up || b.license_plate.toUpperCase() === up)
@@ -1196,9 +1192,7 @@
         runAutomatedFeeCalculation(q);
       }
 
-      // =====================================================================
-      // Automated Checkout Fee Engine (100% Auto-computed, zero manual override)
-      // =====================================================================
+    // US11: Tính phí Check-out tự động 100%
       async function runAutomatedFeeCalculation(query) {
         const q = (query || $('manual-qr-input')?.value || '').trim();
         if (!q) return;
@@ -1256,7 +1250,6 @@
           </tr>`
         ];
 
-        // Chỉ hiển thị dòng Phụ phí quá giờ đặt trước cho khách có lịch đặt trước (không áp dụng cho khách vãng lai & vé tháng)
         if (isBooking) {
           rows.push(`<tr>
             <td><strong>${itemNo++}. Phụ phí quá giờ đặt trước (${state.pricing?.overtime_multiplier || 1.5}x)</strong></td>
@@ -1324,9 +1317,7 @@
         await refreshState();
       }
 
-      // =====================================================================
-      // QR Check-in for Reserved Vehicles
-      // =====================================================================
+    // US09: Check-in QR cho xe đặt trước & vé tháng
       async function executeQrCheckIn(query) {
         const q = (query || '').trim();
         if (!q) return;
@@ -1389,7 +1380,6 @@
           });
         });
 
-        // Cập nhật tóm tắt đối soát ca trực theo ngày giờ địa phương (VN UTC+7), khớp 100% với Backend C#
         const toLocalYmd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
         const todayStr = toLocalYmd(new Date());
         const completedToday = (state.sessions || []).filter((s) => {
@@ -1434,9 +1424,7 @@
         }
       }
 
-      // =====================================================================
-      // Walk-in Vehicle Check-in & QR Ticket Generation
-      // =====================================================================
+    // US10: Tiếp nhận xe vãng lai & cấp vé QR tạm
       function populateWalkInSlotDropdown() {
         const vType = $('wi-vtype')?.value || 'GAS_CAR';
         const isEv = vType === 'EV_CAR' || vType === 'EV_BIKE';
@@ -1504,9 +1492,7 @@
         await refreshState();
       }
 
-      // =====================================================================
-      // Render All Live Gate Tables & Counters
-      // =====================================================================
+    // US13: Hiển thị dữ liệu & nhật ký ca trực cổng
       function renderAllGateViews() {
         const activeSessions = (state.sessions || []).filter((s) => s.status === 'ACTIVE');
         const reservedBookings = (state.bookings || []).filter((b) => b.status === 'RESERVED');
@@ -1519,7 +1505,6 @@
         $('tab-cnt-reserved').textContent = reservedBookings.length;
         $('tab-cnt-all').textContent = (state.sessions || []).length;
 
-        // 1. Left column quick pick list
         const listEl = $('active-session-list');
         if (listEl) {
           listEl.innerHTML = activeSessions.length ? activeSessions.map((s) => `
@@ -1548,7 +1533,6 @@
           });
         }
 
-        // 2A. Monthly Passes table (Tab 2 — QR Ticketless, không phát thẻ từ)
         const mpTbody = $('monthly-passes-tbody');
         if (mpTbody) {
           const activePasses = (state.monthlyPasses || []).filter((m) => m.status === 'ACTIVE');
@@ -1582,7 +1566,6 @@
           });
         }
 
-        // 2B. Reserved bookings table (Tab 2 — QR Ticketless + Nút Đổi ô trống khi bị đỗ nhầm)
         const resTbody = $('reserved-bookings-tbody');
         if (resTbody) {
           resTbody.innerHTML = reservedBookings.length ? reservedBookings.map((b) => {
@@ -1624,17 +1607,13 @@
           });
         }
 
-        // 3. Walk-in slot dropdown (Tab 3)
         populateWalkInSlotDropdown();
 
-        // 4. Shift log table (Tab 4) & Manager dispatch alerts
         renderShiftLogTable();
         renderGateDispatchAlerts();
 
-        // Kiểm tra ràng buộc phân ca Quản lý ca (PA 1) & Nhận ca bắt buộc trước khi vào làm
         evaluateShiftGateLock();
 
-        // Auto-select first active session for checkout preview WITHOUT cluttering the manual QR input box
         if (!currentCheckoutQuery && activeSessions[0]) {
           runAutomatedFeeCalculation(activeSessions[0].qr_token);
         } else if (!activeSessions.length) {
@@ -1674,7 +1653,6 @@
           return !hoType || hoType === expectedPrev;
         });
         if (!pending) return;
-        // Chặn người bàn giao tự mở hộp thoại nhận ca của chính mình
         if ((pending.submitted_username || '').toLowerCase() === me.username || pending.submitted_by === me.fullName) return;
 
         activePendingHandoverId = pending.id;
@@ -1698,7 +1676,6 @@
           warnBox.innerHTML = `<strong>Lưu ý tồn đọng từ ca trước:</strong><br>${warnNotes.map((n) => `• ${esc(n)}`).join('<br>')}`;
         }
 
-        // Khóa cố định tên Nhân viên nhận ca = đúng tài khoản đang đăng nhập
         if ($('rs-receiver-readonly')) $('rs-receiver-readonly').value = me.fullName;
         if ($('rs-dispute-wrap')) $('rs-dispute-wrap').hidden = true;
         if ($('rs-dispute-reason')) $('rs-dispute-reason').value = '';
@@ -1765,7 +1742,6 @@
           };
         }
 
-        // NIGHT (22:00 - 06:00, mở sớm từ 21:45)
         if (mins >= 21 * 60 + 45 || mins < 6 * 60) return { ok: true, status: 'OK', nowStr, curShift };
         if (mins < 14 * 60) {
           return {
@@ -1806,12 +1782,10 @@
           pendingHo.submitted_by === me.fullName
         );
 
-        // Mặc định ẩn các nút nhận ca / mở ca trên banner khóa
         if (receiveBtn) receiveBtn.hidden = true;
         if (lockRecBtn) lockRecBtn.hidden = true;
         if (lockNoHoBtn) lockNoHoBtn.hidden = true;
 
-        // 1. Chính người vừa bàn giao ca -> khóa cổng, chờ NV ca sau nhận
         if (isMyOwnPending) {
           if (lockBox) lockBox.hidden = false;
           if (mainConsole) mainConsole.hidden = true;
@@ -1820,7 +1794,6 @@
           return;
         }
 
-        // 2. Bàn giao ca đang có tranh chấp / từ chối -> khóa chờ Quản lý ca can thiệp phân xử
         if (disputedHo) {
           if (lockBox) lockBox.hidden = false;
           if (mainConsole) mainConsole.hidden = true;
@@ -1829,7 +1802,6 @@
           return;
         }
 
-        // 3. NV không có lịch trực được Quản lý ca phân công (hoặc đang OFF) -> khóa cổng (PA 1)
         if (!myActiveShift) {
           if (lockBox) lockBox.hidden = false;
           if (mainConsole) mainConsole.hidden = true;
@@ -1838,7 +1810,6 @@
           return;
         }
 
-        // 3B. Kiểm tra đúng khung giờ ca thực tế (Chặn vào quá sớm >15p hoặc đã qua khung giờ ca!)
         const timeCheck = checkShiftTimeWindowClient(myActiveShift.shift_type);
         if (!timeCheck.ok) {
           const rsDlg = $('receive-shift-dialog');
@@ -1850,7 +1821,6 @@
           return;
         }
 
-        // 4. NV có ca được phân công đúng giờ VÀ có bàn giao PENDING_ACK từ ĐÚNG CA LIỀN TRƯỚC -> BẮT BUỘC nhận ca trước khi vào làm!
         const expectedPrev = getExpectedPreviousShiftClient(myActiveShift.shift_type);
         const matchingPendingHo = (state.shiftHandovers || []).find((h) => {
           if (h.status !== 'PENDING_ACK') return false;
@@ -1875,7 +1845,6 @@
           return;
         }
 
-        // 4B. Ca trước chưa bàn giao (KHÔNG có PENDING_ACK) nhưng NV ca mới đang ở STANDBY -> bắt buộc tự kiểm đếm đầu ca!
         if (myActiveShift.status === 'STANDBY') {
           if (lockBox) lockBox.hidden = false;
           if (mainConsole) mainConsole.hidden = true;
@@ -1889,7 +1858,6 @@
           return;
         }
 
-        // 5. Hợp lệ (Đã nhận ca / mở ca ON_DUTY đúng khung giờ & không vướng bàn giao) -> Mở toàn bộ Trạm Cổng làm việc!
         if (lockBox) lockBox.hidden = true;
         if (mainConsole) mainConsole.hidden = false;
       }
@@ -1951,14 +1919,12 @@
         if ($('ho-staff-badge')) $('ho-staff-badge').textContent = `NV: ${meInit.fullName.split('(')[0].trim()}`;
 
         const rsDlg = $('receive-shift-dialog');
-        // Ngăn bấm ESC đóng modal bắt buộc nhận ca để vào làm chui
         rsDlg?.addEventListener('cancel', (e) => e.preventDefault());
         $('btn-gate-receive-shift')?.addEventListener('click', openReceiveShiftModal);
         $('btn-lock-open-receive')?.addEventListener('click', openReceiveShiftModal);
         $('btn-lock-open-no-ho')?.addEventListener('click', () => openNoHandoverStartModal());
         $('btn-lock-refresh')?.addEventListener('click', refreshState);
 
-        // Modal Bắt đầu ca khi ca trước chưa bàn giao
         const nhDlg = $('no-handover-start-dialog');
         nhDlg?.addEventListener('cancel', (e) => e.preventDefault());
         async function submitNoHandoverStart(reportIncident) {
@@ -2091,7 +2057,6 @@
         $('log-status-filter')?.addEventListener('change', renderShiftLogTable);
         $('btn-refresh-gate')?.addEventListener('click', refreshState);
 
-        // Bell Dropdown Toggle
         const bellBtn = $('gate-bell-btn');
         const bellDd = $('gate-bell-dropdown');
         bellBtn?.addEventListener('click', (e) => {
@@ -2107,7 +2072,7 @@
           }
         });
 
-        // Kiểm đếm & Bàn giao ca Thực tế (Không thẻ từ, 3 thiết bị QR: Barrier, Camera QR, Bộ đàm & Máy in)
+    // US35: Bàn giao ca 3 trạng thái & mở ca khi ca trước quên bàn giao
         const openHoBtn = $('btn-open-handover-confirm');
         const hoDlg = $('handover-confirm-dialog');
 

@@ -13,7 +13,7 @@ public class AdminController(AppDbContext db) : Controller
         var vm = await db.BuildViewModelAsync(
             activeTab: tab,
             pageTitle: "Trung tâm Giám sát Bãi xe 150 Ô",
-            pageSubtitle: "Quản trị hệ thống, cấu hình bảng giá, phân khu và phân quyền 6 vai trò",
+            pageSubtitle: "Quản trị hệ thống, cấu hình bảng giá, 4 phân khu, Voucher & Nhật ký Audit Log",
             currentRole: "ADMIN");
         return View("~/Views/Admin/Index.cshtml", vm);
     }
@@ -299,15 +299,15 @@ public class AdminController(AppDbContext db) : Controller
         return Ok(new { ok = true, message, zone });
     }
 
-    // US27: Kế toán xuất báo cáo doanh thu Excel có kẻ khung, lọc theo kỳ & dòng tổng doanh thu
+    // US27: Kế toán xuất báo cáo doanh thu Excel
     [HttpGet("/api/accountant/export-excel")]
     [HttpGet("/api/accountant/export-csv")]
-    public IActionResult ExportAccountantExcel([FromQuery] string? from = null, [FromQuery] string? to = null)
+    public async Task<IActionResult> ExportAccountantExcel([FromQuery] string? from = null, [FromQuery] string? to = null)
     {
         DateTime? fromDate = DateTime.TryParse(from, out var f) ? f.Date : null;
         DateTime? toDate = DateTime.TryParse(to, out var t) ? t.Date : null;
 
-        var htmlExcel = db.BuildAccountantExcelReport(fromDate, toDate);
+        var htmlExcel = await db.BuildAccountantExcelReportAsync(fromDate, toDate);
         var bom = Encoding.UTF8.GetPreamble();
         var body = Encoding.UTF8.GetBytes(htmlExcel);
         var bytes = new byte[bom.Length + body.Length];
@@ -325,7 +325,7 @@ public class AdminController(AppDbContext db) : Controller
         return File(bytes, "application/vnd.ms-excel; charset=utf-8", $"BaoCaoDoanhThu_SmartPark_{suffix}.xls");
     }
 
-    // US32: Quản lý danh sách tài khoản người dùng & phân quyền 6 vai trò (Chỉ 1 Admin)
+    // US32: Danh sách tài khoản người dùng & xem vai trò
     [HttpGet("/api/users")]
     public async Task<IActionResult> GetUsers() => Ok(await db.GetUsersAsync());
 
@@ -354,7 +354,7 @@ public class AdminController(AppDbContext db) : Controller
         return Ok(new { ok = true, message, id });
     }
 
-    // SPRINT 4: US35 Kiểm đếm & Bàn giao ca 3 trạng thái (Không thẻ từ, 3 thiết bị QR)
+    // US35: Bàn giao ca 3 trạng thái & mở ca khi ca trước quên bàn giao
     [HttpPost("/api/shift-handovers")]
     public async Task<IActionResult> SubmitShiftHandover([FromBody] ShiftHandoverRequest? req)
     {
@@ -406,7 +406,7 @@ public class AdminController(AppDbContext db) : Controller
         return Ok(new { ok = true, message, handover });
     }
 
-    // QUẢN LÝ CA: Phân ca làm & Phân công khu vực trực cho Nhân sự bãi xe
+    // US15: Phân ca làm & phân công khu vực trực
     [HttpPost("/api/manager/shifts")]
     public async Task<IActionResult> CreateShiftAssignment([FromBody] UpsertShiftAssignmentRequest req)
     {
@@ -433,7 +433,7 @@ public class AdminController(AppDbContext db) : Controller
         return Ok(new { ok = true, message, id });
     }
 
-    // SPRINT 4: US36 ALPR Nhận diện biển số tự động tại cổng
+    // US09 & US21: Tra cứu nhanh theo biển số tại cổng
     [HttpPost("/api/gate/alpr-lookup")]
     public async Task<IActionResult> LookupAlpr([FromBody] AlprLookupRequest req)
     {
@@ -451,7 +451,7 @@ public class AdminController(AppDbContext db) : Controller
         });
     }
 
-    // SPRINT 4: US37 Quản lý & Kiểm tra Mã Ưu đãi / Voucher
+    // US37: Quản lý & áp dụng Mã Ưu đãi / Voucher
     [HttpPost("/api/admin/vouchers")]
     public async Task<IActionResult> CreateVoucher([FromBody] CreateVoucherRequest req)
     {
@@ -476,7 +476,7 @@ public class AdminController(AppDbContext db) : Controller
         return Ok(new { ok = true, message, voucher });
     }
 
-    // SPRINT 4: US38 Giải phóng ô đặt trước Quá hạn (No-show > 30 phút)
+    // US38: Giải phóng ô đặt trước quá hạn (No-show > 30 phút)
     [HttpPost("/api/manager/release-noshow")]
     public async Task<IActionResult> ReleaseNoShow([FromBody] ReleaseNoShowRequest? req)
     {

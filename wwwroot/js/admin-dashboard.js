@@ -85,7 +85,6 @@
     if ($('nav-users-badge')) $('nav-users-badge').textContent = state.users.length;
     if ($('nav-audit-badge')) $('nav-audit-badge').textContent = state.auditLogs.length;
 
-    // Cảnh báo sức chứa >= 85%
     const alertBox = $('admin-capacity-alert');
     if (alertBox) {
       const hotZones = state.zones.filter((z) => {
@@ -219,9 +218,7 @@
     });
   }
 
-  // =========================================================================
-  // US32 (PSang275): Quản lý danh sách tài khoản người dùng (Chỉ xem vai trò)
-  // =========================================================================
+  // US32: Danh sách tài khoản người dùng & xem vai trò
   const ROLE_DISPLAY = {
     ADMIN: 'Quản Trị Viên (ADMIN)',
     MANAGER: 'Quản Lý Ca (MANAGER)',

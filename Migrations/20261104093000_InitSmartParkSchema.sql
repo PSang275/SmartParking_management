@@ -1,5 +1,5 @@
 -- =============================================================================
--- SMARTPARK WEB (C++ VISUAL STUDIO 2026 & SUPABASE CLOUD)
+-- SMARTPARK_MANAGEMENT — Supabase PostgreSQL Schema
 -- Database Migration: Initial Schema & Seed Data
 -- Supabase Project ID: jgvegymigpbgqmoylljf
 -- Project URL: https://jgvegymigpbgqmoylljf.supabase.co

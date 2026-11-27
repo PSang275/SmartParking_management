@@ -239,7 +239,6 @@
       if (!res.ok) return;
       const data = await res.json();
 
-      // Tự động đăng xuất phiên đăng nhập cũ nếu server vừa khởi động lại (tắt/bật demo)
       if (data.serverBootId) {
         try {
           const savedBoot = localStorage.getItem('smartpark_boot_id');
@@ -259,7 +258,6 @@
       state.chargers = data.chargers || [];
       if (data.pricing) state.pricing = data.pricing;
 
-      // Sync live zone pricing & capacity from backend
       state.zones.forEach((z) => {
         const key = (z.zone_code || '').replace('ZONE-', '');
         if (ZONES[key]) {
@@ -338,9 +336,7 @@
     }
   }
 
-  // =========================================================================
-  // Live Zone & EV Pricing Display (synced with Admin config)
-  // =========================================================================
+  // US04: Bảng giá phân khu & điện sạc EV
   function renderDynamicPricing() {
     const zoneTbody = $('live-zone-pricing-tbody');
     const evTbody = $('live-ev-pricing-tbody');
@@ -396,9 +392,7 @@
     }
   }
 
-  // =========================================================================
-  // 150-Slot Map + Search, Zone/Vehicle/Status Filters & B1 PCCC EV Lock
-  // =========================================================================
+  // US02 & US03: Sơ đồ 150 ô, Bộ lọc khu/loại xe & Khóa PCCC B1
   function renderSlotMap() {
     const container = $('slot-map');
     if (!container) return;
@@ -428,7 +422,6 @@
 
         if (vehicle !== 'ALL') {
           if (lockedZoneByPccc) {
-            // Keep TH slots visible as locked so user clearly sees B1 PCCC protection
             const wantBike = vehicle === 'EV_BIKE';
             const slotIsBike = s.code.includes('-X');
             return wantBike === slotIsBike;
@@ -521,9 +514,7 @@
     if (!dlg.open) dlg.showModal();
   }
 
-  // =========================================================================
-  // Slot Details Modal (when clicking occupied/charging/maintenance slot)
-  // =========================================================================
+  // US04: Xem chi tiết ô đỗ
   function openSlotDetailModal(slot) {
     const zInfo = ZONES[slot.zone] || ZONES.NT;
     const vMeta = VEHICLE_META[slot.vehicleType] || VEHICLE_META.GAS_CAR;
@@ -566,9 +557,7 @@
     });
   }
 
-  // =========================================================================
-  // Booking QR Ticket Modal
-  // =========================================================================
+  // US08: Hiển thị vé QR đặt chỗ
   function showBookingQrTicketModal(bk) {
     const svg = makeQrSvg(bk.booking_code, 4);
     openInfoDialog(
@@ -591,15 +580,12 @@
     );
   }
 
-  // =========================================================================
-  // Online Booking Modal (with Saved Vehicles Quick-Picker & PCCC B1 Lock)
-  // =========================================================================
+  // US07: Đặt chỗ trực tuyến & chọn xe đã lưu
   function openCustomerBookingModal(slot) {
     const user = getLoggedInCustomer();
     const requiredVt = slot.vehicleType; // EV_CAR, EV_BIKE, GAS_CAR, GAS_BIKE
     const requiredMeta = VEHICLE_META[requiredVt] || { label: requiredVt };
     const allMyVehicles = getMyVehicles(user);
-    // Chỉ lọc các phương tiện đã lưu tương thích với đúng loại xe của ô đang chọn
     const compatibleVehicles = allMyVehicles.filter((v) => (v.vehicle_type || '').toUpperCase() === requiredVt);
     const defaultVeh = compatibleVehicles.find((v) => v.is_default) || compatibleVehicles[0] || null;
 
@@ -741,9 +727,7 @@
     });
   }
 
-  // =========================================================================
-  // Personal Vehicle Registration & Management (Add / Edit / Delete)
-  // =========================================================================
+  // US05 & US06: Quản lý phương tiện cá nhân
   function openMyVehiclesModal(editVehicle = null) {
     const user = getLoggedInCustomer();
     if (!user) {
@@ -870,9 +854,7 @@
     });
   }
 
-  // =========================================================================
-  // My Bookings Modal — View QR, Extend (+1h/+2h/+3h) & Cancel Reservation
-  // =========================================================================
+  // US18 & US19: Lịch sử đặt chỗ, Hủy & Gia hạn
   function openCustomerBookingsListModal() {
     const user = getLoggedInCustomer();
     const myBookings = getMyBookings(user);
@@ -969,9 +951,6 @@
     });
   }
 
-  // =========================================================================
-  // Personal Parking History, QR Tickets & Printable Invoices
-  // =========================================================================
   function showCustomerInvoiceModal(sess) {
     const svg = makeQrSvg(sess.qr_token, 3);
     openInfoDialog(
@@ -1061,9 +1040,6 @@
     });
   }
 
-  // =========================================================================
-  // Real-time Expiry & EV Full-Charge Notifications
-  // =========================================================================
   function computeCustomerNotifications() {
     const user = getLoggedInCustomer();
     if (!user) return [];
@@ -1071,7 +1047,6 @@
     const now = Date.now();
     const list = [];
 
-    // 1A. Reserved bookings (chưa vào cổng) — nhắc giờ Check-in & quy tắc tự hủy sau 15 phút
     getMyBookings(user).filter((b) => b.status === 'RESERVED').forEach((b) => {
       const startMs = new Date(b.start_time).getTime();
       const minsToStart = Math.round((startMs - now) / 60000);
@@ -1089,7 +1064,6 @@
       });
     });
 
-    // 1B. Checked-in bookings (đang gửi tại bãi) — nhắc sắp hết giờ & phụ phí 1.5x quá 15p ân hạn
     getMyBookings(user).filter((b) => b.status === 'CHECKED_IN').forEach((b) => {
       const endMs = new Date(b.end_time).getTime();
       const minsLeft = Math.round((endMs - now) / 60000);
@@ -1108,7 +1082,6 @@
       }
     });
 
-    // 2. Active EV charging session alerts
     getMySessions(user).filter((s) => s.status === 'ACTIVE').forEach((s) => {
       const isEv = s.slot_code.startsWith('EV-') || (s.vehicle_type || '').startsWith('EV');
       const hoursIn = Math.max(0.2, (now - new Date(s.check_in_time).getTime()) / 3600000);
@@ -1132,7 +1105,6 @@
       }
     });
 
-    // 3. Monthly pass expiry reminder
     getMyMonthlyPasses(user).filter((m) => m.status === 'ACTIVE').forEach((m) => {
       const daysLeft = Math.max(0, Math.round((new Date(m.end_date).getTime() - now) / 86400000));
       list.push({
@@ -1224,13 +1196,10 @@
       if (myBk) { showBookingQrTicketModal(myBk); return; }
     }
 
-    // Show full Slot Detail & Pricing breakdown
     openSlotDetailModal(slot);
   }
 
-  // =========================================================================
-  // Fixed-Slot Monthly Pass Registration & Renewal
-  // =========================================================================
+  // US28 & US37: Gói vé tháng & Gia hạn cộng dồn Voucher
   function computeMonthlyPriceClient(zoneKey, vehicleType, months) {
     const isBike = vehicleType === 'GAS_BIKE' || vehicleType === 'EV_BIKE';
     const isEv = vehicleType === 'EV_CAR' || vehicleType === 'EV_BIKE' || zoneKey === 'EV';
@@ -1341,7 +1310,6 @@
     newEnd.setMonth(newEnd.getMonth() + addMonths);
     const transferRef = `GIAHAN ${pass.pass_code} ${addMonths}T`;
 
-    // Tự kế thừa mã ưu đãi đang áp dụng trên trang nếu tương thích với phân khu của gói vé tháng
     let renewVoucher = (state.appliedVoucher && (state.appliedVoucher.applicable_target !== 'EV' || pass.zone_code === 'ZONE-EV'))
       ? state.appliedVoucher
       : null;
@@ -1536,9 +1504,6 @@
     });
   }
 
-  // =========================================================================
-  // Account Dropdown Menu & Header
-  // =========================================================================
   function formatUserDisplayName(auth) {
     const rawName = (auth.fullName || auth.username || '').trim();
     const roleLabel = (auth.roleLabel || 'Khách Hàng').trim();
@@ -1606,7 +1571,6 @@
         if (params.get('login') === '1') {
           welcomeText.textContent = `Đăng nhập thành công! Chào mừng ${displayName}.`;
           welcomeBanner.hidden = false;
-          // Xóa ?login=1 khỏi URL để khi F5 hoặc quay lại trang không lặp lại thông báo
           try { window.history.replaceState({}, document.title, window.location.pathname + window.location.hash); } catch {}
         } else {
           welcomeBanner.hidden = true;
@@ -1660,7 +1624,6 @@
     renderActiveMonthlyPasses();
     syncFromServer();
 
-    // Filter listeners
     $('filter-search')?.addEventListener('input', (e) => {
       state.filters.search = e.target.value || '';
       renderSlotMap();

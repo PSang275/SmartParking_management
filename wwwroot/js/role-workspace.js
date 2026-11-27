@@ -95,9 +95,7 @@
     } catch {}
   }
 
-  // =========================================================================
-  // PHOTO COMPRESSION, SAMPLE FIELD SNAPSHOT & LIGHTBOX HELPERS
-  // =========================================================================
+  // US36: Nén ảnh nghiệm thu trước khi gửi
   function compressImageFileToDataUrl(file) {
     return new Promise((resolve, reject) => {
       if (!file) { reject(new Error('Chưa chọn tệp ảnh')); return; }
@@ -227,9 +225,7 @@
     if (paneId === 'acc-charts') renderAccountantCharts();
   }
 
-  // =========================================================================
-  // 2-WAY DISPATCH ALERTS BELL DROPDOWN (Manager -> Technician / Accountant)
-  // =========================================================================
+  // US15: Chuông thông báo điều phối 2 chiều
   function renderStaffDispatchAlerts() {
     const box = $('ws-dispatch-alerts');
     const badge = $('ws-bell-badge');
@@ -316,9 +312,7 @@
     });
   }
 
-  // =========================================================================
-  // ACCOUNTANT DATE RANGE HELPERS
-  // =========================================================================
+  // US24–US27: Bộ lọc kỳ Kế toán
   function getPresetRange(preset) {
     const now = new Date();
     if (preset === 'today') {
@@ -439,7 +433,6 @@
       return;
     }
 
-    // ACCOUNTANT — 5 KPI tách rõ các nguồn thu theo đúng kỳ Ngày / Tháng / Năm / Khoảng ngày
     const { from, to } = state.accPeriod;
     const pData = getAccountantPeriodData(from, to);
     const periodText = describeRange(from, to);
@@ -456,9 +449,7 @@
     `;
   }
 
-  // =========================================================================
-  // TECHNICIAN WORKSPACE
-  // =========================================================================
+  // US14 & US36: Không gian Kỹ thuật viên EV & Checklist PCCC B1
   const DEFAULT_CHARGER_NOTES = {
     MAINTENANCE: 'Đang bảo trì kỹ thuật — Tạm ngưng cấp nguồn sạc',
     ONLINE: 'Hoạt động ổn định — Sẵn sàng đón xe điện',
@@ -500,7 +491,6 @@
         </article>`;
       }).join('');
 
-      // Tự động cập nhật ghi chú tương thích ngay khi đổi dropdown trạng thái trụ sạc
       grid.querySelectorAll('[data-chg-status]').forEach((sel) => {
         sel.addEventListener('change', () => {
           const id = Number(sel.getAttribute('data-chg-status'));
@@ -520,7 +510,6 @@
           const notes = grid.querySelector(`[data-chg-notes="${id}"]`)?.value?.trim() || '';
           const auth = getCurrentAuthUser();
 
-          // Nếu mở lại trụ sạc đang MAINTENANCE -> bắt buộc đính kèm ảnh nghiệm thu cho Quản lý ca
           if (charger && charger.status === 'MAINTENANCE' && status !== 'MAINTENANCE') {
             openTechProofModal({
               title: `Nghiệm thu Mở lại Trụ sạc ${charger.charger_code} (${charger.slot_code})`,
@@ -656,7 +645,6 @@
         const lockForMaintenance = btn.getAttribute('data-lock') === 'true';
         const auth = getCurrentAuthUser();
 
-        // Mở lại ô đang bảo trì -> bắt buộc ảnh nghiệm thu gửi Quản lý ca
         if (!lockForMaintenance) {
           openTechProofModal({
             title: `Nghiệm thu & Mở lại Ô bảo trì ${slotCode}`,
@@ -692,9 +680,7 @@
     });
   }
 
-  // =========================================================================
-  // MANAGER WORKSPACE (With Live Staff Dropdown & Locked Dispatch Fields)
-  // =========================================================================
+  // US15, US35 & US38: Không gian Quản lý ca
   function populateStaffAssigneeDropdown() {
     const roleOrder = { TECHNICIAN: 1, GATE_STAFF: 2, ACCOUNTANT: 3, MANAGER: 4 };
     const roleVi = { TECHNICIAN: 'Kỹ thuật viên', GATE_STAFF: 'NV Trực cổng', ACCOUNTANT: 'Kế toán', MANAGER: 'Quản lý ca' };
@@ -715,7 +701,6 @@
       if (prev && staffUsers.some((u) => u.username === prev)) sel.value = prev;
     });
 
-    // Datalist gợi ý vị trí ô thật + thiết bị cổng cho Tab Điều phối sự cố
     const dl = $('mgr-slot-datalist');
     if (dl && !dl.children.length) {
       const deviceOpts = [
@@ -754,7 +739,6 @@
   function renderManager() {
     populateStaffAssigneeDropdown();
 
-    // Cảnh báo phân khu >= 85%
     const capAlert = $('mgr-capacity-alert');
     if (capAlert) {
       const hot = state.zones.filter((z) => {
@@ -769,7 +753,6 @@
       if (hot.length) capAlert.textContent = `CẢNH BÁO CÔNG SUẤT CAO (≥ 85%): ${hot.join(' • ')} — Khuyến nghị rà soát hủy giữ chỗ quá giờ chưa đến hoặc điều phối phân luồng xe.`;
     }
 
-    // Bảng Bàn giao ca & Xác nhận Nhận ca 2 bước
     const hoBody = $('mgr-handovers-tbody');
     if (hoBody) {
       hoBody.innerHTML = state.shiftHandovers.map((h) => {
@@ -866,7 +849,6 @@
       });
     }
 
-    // Tab 1 mới: Nhân sự đang trực theo 4 khu vực & Bảng lịch phân ca
     const areaBox = $('mgr-area-cards');
     if (areaBox) {
       const areaDefs = [
@@ -931,7 +913,6 @@
           const plate = btn.getAttribute('data-dispatch-plate');
           if ($('inc-slot')) $('inc-slot').value = slot;
           if ($('inc-zone')) $('inc-zone').value = inferZoneCodeFromSlot(slot);
-          // Khóa 2 ô vị trí & phân khu, để trống hoàn toàn ô mô tả để Quản lý ca tự ghi
           setIncidentContextLocked(true);
           if ($('inc-title')) {
             $('inc-title').value = '';
@@ -943,7 +924,6 @@
       });
     }
 
-    // Lịch sử các đơn đặt chỗ hệ thống đã tự động hủy EXPIRED do quá hạn 15 phút
     const nsBody = $('mgr-noshow-tbody');
     if (nsBody) {
       const expiredBookings = state.bookings.filter((b) => b.status === 'EXPIRED');
@@ -1157,9 +1137,7 @@
     }
   }
 
-  // =========================================================================
-  // ACCOUNTANT WORKSPACE (Period Filters, 4 Sources, Charts, PDF, Styled Excel)
-  // =========================================================================
+  // US24–US27: Không gian Kế toán 3 tab
   function getZonePrefix(slotCode) {
     if (!slotCode) return 'NT';
     if (slotCode.startsWith('EV-')) return 'EV';
@@ -1339,7 +1317,6 @@
       });
     });
 
-    // Bảng Hóa đơn Gói Vé tháng cố định (In PDF) ngay trong Tab 2
     const passTbody = $('acc-passes-history-tbody');
     if (passTbody) {
       const filteredPasses = (state.monthlyPasses || []).filter((m) => {
@@ -1519,7 +1496,6 @@
       btn.addEventListener('click', () => switchPane(btn.getAttribute('data-ws-tab')));
     });
 
-    // Chuông thông báo điều phối (Technician & Accountant)
     const bellBtn = $('ws-bell-btn');
     const bellDd = $('ws-bell-dropdown');
     if (bellBtn && bellDd) {
@@ -1537,12 +1513,10 @@
       });
     }
 
-    // Lightbox đóng ảnh
     const lbDlg = $('ws-photo-lightbox');
     $('btn-lb-close')?.addEventListener('click', () => lbDlg?.close());
     lbDlg?.addEventListener('click', (e) => { if (e.target === lbDlg) lbDlg.close(); });
 
-    // Modal Nghiệm thu Kỹ thuật (KTV mở lại trụ EV / ô bảo trì / hoàn tất sự cố)
     const tpDlg = $('tech-proof-dialog');
     $('tp-note')?.addEventListener('input', updateTechProofConfirmState);
     $('tp-file-input')?.addEventListener('change', async (e) => {
@@ -1584,7 +1558,6 @@
       }
     });
 
-    // Technician events (PCCC 5-item checklist + required photo)
     $('tech-slot-search')?.addEventListener('input', renderTechSlotsTable);
     $('tech-slot-zone')?.addEventListener('change', renderTechSlotsTable);
     $('tech-slot-status')?.addEventListener('change', renderTechSlotsTable);
@@ -1657,7 +1630,6 @@
       await refreshState();
     });
 
-    // Manager events
     $('btn-mgr-refresh')?.addEventListener('click', refreshState);
     $('mgr-shift-filter')?.addEventListener('change', renderManagerShiftsTable);
     $('mgr-shift-form')?.addEventListener('submit', async (e) => {
@@ -1682,7 +1654,6 @@
       if ($('sh-notes')) $('sh-notes').value = '';
       await refreshState();
     });
-    // Gợi ý tự động nhân sự đang trực khu vực tương ứng khi Manager chọn phân khu ở Tab Điều phối sự cố
     $('inc-zone')?.addEventListener('change', () => {
       const z = $('inc-zone')?.value || '';
       const areaMatch = z === 'ZONE-EV' ? 'ZONE-EV' : (z === 'ZONE-NT' || z === 'ZONE-TH') ? 'ZONE-NT-TH' : 'ZONE-VIP';
@@ -1728,7 +1699,6 @@
       await refreshState();
     });
 
-    // Accountant events
     if (state.role === 'ACCOUNTANT') {
       applyAccountantPeriod('month');
 

@@ -429,7 +429,6 @@
       const alertBox  = document.getElementById('login-alert');
       const chips     = document.querySelectorAll('.role-chip');
 
-      // Show message if redirected after successful registration
       const params = new URLSearchParams(window.location.search);
       if (params.get('registered') === '1') {
         const regUser = params.get('username') || '';
@@ -440,14 +439,12 @@
         alertBox.textContent = 'Đăng ký tài khoản thành công! Vui lòng nhập mật khẩu để đăng nhập.';
       }
 
-      // Toggle password visibility
       document.getElementById('toggle-pw-btn')?.addEventListener('click', (e) => {
         const isPw = passInput.type === 'password';
         passInput.type = isPw ? 'text' : 'password';
         e.currentTarget.textContent = isPw ? 'Ẩn' : 'Hiện';
       });
 
-      // Click a quick demo role button -> autofill username + 123456
       chips.forEach((chip) => {
         chip.addEventListener('click', () => {
           chips.forEach((c) => c.classList.remove('is-active'));
@@ -479,7 +476,6 @@
         try { if (SERVER_BOOT_ID) localStorage.setItem('smartpark_boot_id', SERVER_BOOT_ID); } catch {}
       }
 
-      // Xóa sạch phiên đăng nhập cũ khi người dùng bấm nút "Đăng xuất" từ bất kỳ trang nào
       try {
         const qParams = new URLSearchParams(window.location.search);
         if (qParams.get('logout') === '1') {
@@ -489,7 +485,7 @@
         }
       } catch {}
 
-      // Handle Login Submit (Synced with Server /api/users for US32 role & lock state)
+      // US16 & US32: Đăng nhập đồng bộ tài khoản & trạng thái khóa từ máy chủ
       document.getElementById('login-form')?.addEventListener('submit', async (e) => {
         e.preventDefault();
         const u = userInput.value.trim().toLowerCase();
@@ -501,7 +497,7 @@
           return;
         }
 
-        // 0. Check live server users from US32 (/api/users) first
+      // US16 & US32: Đăng nhập đồng bộ tài khoản & trạng thái khóa từ máy chủ
         try {
           const res = await fetch('/api/users');
           if (res.ok) {
@@ -533,7 +529,6 @@
           }
         } catch {}
 
-        // 1. Fallback to built-in 6 role demo accounts
         if (DEMO_ACCOUNTS[u]) {
           if (p !== DEMO_ACCOUNTS[u].password) {
             alertBox.className = 'alert-box is-error';
@@ -552,7 +547,6 @@
           return;
         }
 
-        // 2. Check registered accounts in localStorage
         let customUsers = [];
         try {
           customUsers = JSON.parse(localStorage.getItem('smartpark_registered_users') || '[]');

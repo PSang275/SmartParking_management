@@ -6,6 +6,11 @@ namespace SmartParking_management.Data;
 public class DbInitializer
 {
     public string ServerBootId { get; } = Guid.NewGuid().ToString("N")[..12];
+    public SemaphoreSlim CloudGate { get; } = new(1, 1);
+    public bool CloudInitialized { get; set; }
+    public long CloudVersion { get; set; }
+    public DateTimeOffset LastCloudCheckUtc { get; set; } = DateTimeOffset.MinValue;
+    public bool HasPendingAutoExpireSync { get; private set; }
     private readonly object _lock = new();
     private readonly List<ParkingZone> _zones;
     private readonly List<ParkingSlot> _slots;
@@ -62,7 +67,6 @@ public class DbInitializer
     public List<Vehicle> GetDefaultVehicles() { lock (_lock) return _vehicles.OrderByDescending(v => v.IsDefault).ThenByDescending(v => v.Id).ToList(); }
     public List<Booking> GetDefaultBookings() { lock (_lock) { AutoExpireOverdueBookingsLocked(); return _bookings.OrderByDescending(b => b.CreatedAt).ToList(); } }
 
-    // Tự động hủy đơn đặt chỗ trước quá 15 phút so với giờ hẹn (Grace Period = 15p) -> EXPIRED & trả ô về AVAILABLE
     private int AutoExpireOverdueBookingsLocked()
     {
         var threshold = DateTimeOffset.UtcNow.AddMinutes(-15);
@@ -82,7 +86,98 @@ public class DbInitializer
             }
             RecordAudit("Hệ thống SmartPark", "SYSTEM", "BOOKING", "Tự động hủy giữ chỗ quá hạn 15 phút", bk.SlotCode, $"Đơn {bk.BookingCode} ({bk.LicensePlate}) quá hạn 15p chưa Check-in → EXPIRED & trả ô trống");
         }
+        HasPendingAutoExpireSync = true;
         return expired.Count;
+    }
+
+    public bool ConsumeAutoExpireSyncFlag()
+    {
+        lock (_lock)
+        {
+            var flag = HasPendingAutoExpireSync;
+            HasPendingAutoExpireSync = false;
+            return flag;
+        }
+    }
+
+    public SmartParkStateSnapshot ExportSnapshot(long version)
+    {
+        lock (_lock)
+        {
+            return new SmartParkStateSnapshot
+            {
+                Version = version,
+                UpdatedAt = DateTimeOffset.UtcNow,
+                Zones = _zones.ToList(),
+                Slots = _slots.ToList(),
+                Vehicles = _vehicles.ToList(),
+                Bookings = _bookings.ToList(),
+                Sessions = _sessions.ToList(),
+                Users = _users.ToList(),
+                MonthlyPasses = _monthlyPasses.ToList(),
+                Chargers = _chargers.ToList(),
+                Incidents = _incidents.ToList(),
+                AuditLogs = _auditLogs.ToList(),
+                ShiftHandovers = _shiftHandovers.ToList(),
+                ShiftAssignments = _shiftAssignments.ToList(),
+                Vouchers = _vouchers.ToList(),
+                PcccReports = _pcccReports.ToList(),
+                MaintenanceProofs = _maintenanceProofs.ToList(),
+                Pricing = GetPricingConfig()
+            };
+        }
+    }
+
+    public void ImportSnapshot(SmartParkStateSnapshot snap, long version)
+    {
+        lock (_lock)
+        {
+            if (snap.Zones.Count == 4) { _zones.Clear(); _zones.AddRange(snap.Zones); }
+            if (snap.Slots.Count == 150) { _slots.Clear(); _slots.AddRange(snap.Slots); }
+            _vehicles.Clear(); _vehicles.AddRange(snap.Vehicles);
+            _bookings.Clear(); _bookings.AddRange(snap.Bookings);
+            _sessions.Clear(); _sessions.AddRange(snap.Sessions);
+            if (snap.Users.Count > 0) { _users.Clear(); _users.AddRange(snap.Users); }
+            _monthlyPasses.Clear(); _monthlyPasses.AddRange(snap.MonthlyPasses);
+            if (snap.Chargers.Count == 12) { _chargers.Clear(); _chargers.AddRange(snap.Chargers); }
+            _incidents.Clear(); _incidents.AddRange(snap.Incidents);
+            _auditLogs.Clear(); _auditLogs.AddRange(snap.AuditLogs);
+            _shiftHandovers.Clear(); _shiftHandovers.AddRange(snap.ShiftHandovers);
+            if (snap.ShiftAssignments.Count > 0) { _shiftAssignments.Clear(); _shiftAssignments.AddRange(snap.ShiftAssignments); }
+            if (snap.Vouchers.Count > 0) { _vouchers.Clear(); _vouchers.AddRange(snap.Vouchers); }
+            _pcccReports.Clear(); _pcccReports.AddRange(snap.PcccReports);
+            _maintenanceProofs.Clear(); _maintenanceProofs.AddRange(snap.MaintenanceProofs);
+
+            if (snap.Pricing is not null)
+            {
+                _pricing.EvKwhRate = snap.Pricing.EvKwhRate;
+                _pricing.ChargerIdleFeePerMin = snap.Pricing.ChargerIdleFeePerMin;
+                _pricing.ChargerIdleGraceMinutes = snap.Pricing.ChargerIdleGraceMinutes;
+                _pricing.OvertimeMultiplier = snap.Pricing.OvertimeMultiplier;
+                _pricing.OvertimeGraceMinutes = snap.Pricing.OvertimeGraceMinutes;
+                _pricing.MotorbikeBlockRate = snap.Pricing.MotorbikeBlockRate;
+                _pricing.PcccBasementEvLock = true;
+                _pricing.LastPcccCheckTime = snap.Pricing.LastPcccCheckTime;
+                _pricing.LastPcccInspector = snap.Pricing.LastPcccInspector;
+            }
+
+            _nextVehicleId = _vehicles.Count > 0 ? _vehicles.Max(x => x.Id) : 0;
+            _nextBookingId = _bookings.Count > 0 ? _bookings.Max(x => x.Id) : 0;
+            _nextSessionId = _sessions.Count > 0 ? _sessions.Max(x => x.Id) : 0;
+            _nextUserId = _users.Count > 0 ? Math.Max(11, _users.Max(x => x.Id)) : 11;
+            _nextPassId = _monthlyPasses.Count > 0 ? _monthlyPasses.Max(x => x.Id) : 0;
+            _nextIncidentId = _incidents.Count > 0 ? _incidents.Max(x => x.Id) : 0;
+            _nextAuditId = _auditLogs.Count > 0 ? _auditLogs.Max(x => x.Id) : 0;
+            _nextHandoverId = _shiftHandovers.Count > 0 ? _shiftHandovers.Max(x => x.Id) : 0;
+            _nextShiftAssignmentId = _shiftAssignments.Count > 0 ? Math.Max(8, _shiftAssignments.Max(x => x.Id)) : 8;
+            _nextVoucherId = _vouchers.Count > 0 ? Math.Max(2, _vouchers.Max(x => x.Id)) : 2;
+            _nextPcccReportId = _pcccReports.Count > 0 ? _pcccReports.Max(x => x.Id) : 0;
+            _nextMaintenanceProofId = _maintenanceProofs.Count > 0 ? _maintenanceProofs.Max(x => x.Id) : 0;
+
+            CloudVersion = version;
+            CloudInitialized = true;
+            HasPendingAutoExpireSync = false;
+        }
     }
     public List<ParkingSession> GetDefaultSessions() { lock (_lock) return _sessions.OrderByDescending(s => s.CheckInTime).ToList(); }
     public List<User> GetDefaultUsers() { lock (_lock) return _users.OrderBy(u => u.Id).ToList(); }
@@ -147,9 +242,7 @@ public class DbInitializer
         _ => vt ?? ""
     };
 
-    // =========================================================================
-    // US05 & US06 (Tiendat264): Đăng ký & Quản lý danh sách phương tiện cá nhân
-    // =========================================================================
+    // US05 & US06: Đăng ký & Quản lý phương tiện cá nhân
     public (bool Ok, string Message, Vehicle? Vehicle) AddVehicle(
         string ownerName,
         string? ownerPhone,
@@ -232,9 +325,7 @@ public class DbInitializer
         }
     }
 
-    // =========================================================================
-    // US07 & US08 (PSang275): Đặt chỗ trực tuyến chống trùng lịch + PCCC B1 + QR
-    // =========================================================================
+    // US07 & US08: Đặt chỗ trực tuyến chống trùng lịch, khóa PCCC B1 & Vé QR
     public (bool Ok, string Message, Booking? Booking) CreateBooking(
         string slotCode,
         string licensePlate,
@@ -340,9 +431,7 @@ public class DbInitializer
         }
     }
 
-    // =========================================================================
-    // US18 (vovietthang11-ops): Hủy & gia hạn lịch đặt chỗ trước giờ hẹn
-    // =========================================================================
+    // US18: Hủy & Gia hạn lịch đặt chỗ
     public (bool Ok, string Message, Booking? Booking) CancelBooking(long bookingId)
     {
         lock (_lock)
@@ -392,10 +481,7 @@ public class DbInitializer
         }
     }
 
-    // =========================================================================
-    // US09 (Tiendat264): Check-in QR Ticketless (Không phát thẻ từ cho khách đặt trước & vé tháng)
-    // Edge Cases: Auto-expire trễ >15p, chặn vào sớm >15p, chống dùng lại QR đã CHECKED_IN
-    // =========================================================================
+    // US09: Check-in QR Ticketless & Điều chuyển ô
     public (bool Ok, string Message, Booking? Booking, ParkingSession? Session) CheckInBooking(string queryCodeOrPlate, string? issuedCardUid = null, string? actorName = null)
     {
         lock (_lock)
@@ -406,7 +492,6 @@ public class DbInitializer
             if (string.IsNullOrWhiteSpace(q))
                 return (false, "Vui lòng quét mã QR hoặc nhập mã đặt chỗ / biển số để Check-in.", null, null);
 
-            // 1. Kiểm tra Gói Vé tháng (QR Ticketless: Quét QR Vé tháng hoặc ALPR biển số vào thẳng ô cố định, phí đỗ 0đ)
             var mp = _monthlyPasses.FirstOrDefault(m =>
                 m.Status == "ACTIVE" &&
                 (m.PassCode.Equals(q, StringComparison.OrdinalIgnoreCase) ||
@@ -458,7 +543,6 @@ public class DbInitializer
                 return (true, $"Check-in QR Vé tháng thành công! Mở Barie cho xe {mp.LicensePlate} vào ô cố định {mp.SlotCode} (Ticketless — Không cần thẻ từ, phí đỗ 0đ).", null, mpSession);
             }
 
-            // 2. Kiểm tra Lịch đặt chỗ trước (QR Booking Ticketless: Vào bằng QR -> Ra bằng chính QR đó)
             var bk = _bookings.FirstOrDefault(b =>
                 b.Status == "RESERVED" &&
                 (b.BookingCode.Equals(q, StringComparison.OrdinalIgnoreCase) ||
@@ -467,7 +551,6 @@ public class DbInitializer
 
             if (bk is null)
             {
-                // Chống chụp màn hình / dùng lại mã QR đã CHECKED_IN
                 var checkedIn = _bookings.FirstOrDefault(b =>
                     b.Status == "CHECKED_IN" &&
                     (b.BookingCode.Equals(q, StringComparison.OrdinalIgnoreCase) ||
@@ -475,7 +558,6 @@ public class DbInitializer
                 if (checkedIn is not null)
                     return (false, $"Chống dùng lại mã QR: Vé {checkedIn.BookingCode} ({checkedIn.LicensePlate}) đã Check-in vào ô {checkedIn.SlotCode}, không thể dùng lại cho xe khác. Khi ra vui lòng quét ở tab Check-out!", checkedIn, null);
 
-                // Báo rõ nếu đơn đã tự động hủy EXPIRED quá 15 phút
                 var expiredBk = _bookings.FirstOrDefault(b =>
                     b.Status == "EXPIRED" &&
                     (b.BookingCode.Equals(q, StringComparison.OrdinalIgnoreCase) ||
@@ -486,7 +568,6 @@ public class DbInitializer
                 return (false, $"Không tìm thấy lịch đặt trước hoặc vé tháng đang chờ Check-in khớp với mã \"{q}\".", null, null);
             }
 
-            // Chặn Check-in quá sớm (> 15 phút trước giờ hẹn)
             var now = DateTimeOffset.UtcNow;
             var earliestAllowed = bk.StartTime.AddMinutes(-15);
             if (now < earliestAllowed)
@@ -529,7 +610,6 @@ public class DbInitializer
         }
     }
 
-    // Edge Case: Đổi sang ô trống khác cùng phân khu & loại xe nếu ô đặt trước bị xe vãng lai đỗ nhầm
     public (bool Ok, string Message, Booking? Booking) ReassignBookingSlot(long bookingId, string? targetSlotCode = null, string? actorName = null)
     {
         lock (_lock)
@@ -580,7 +660,6 @@ public class DbInitializer
         }
     }
 
-    // Hỗ trợ giữ tương thích API /api/gate/rfid-tap cho thẻ vãng lai CARD-...
     public (bool Ok, string ActionType, string TargetTab, string Message, string? TokenOrCard, string? SlotCode, ParkingSession? Session) TapRfidCard(string rawCardOrQuery)
     {
         lock (_lock)
@@ -610,9 +689,7 @@ public class DbInitializer
         return (false, "NOT_FOUND", "checkin-qr", res.Message, null, null, null);
     }
 
-    // =========================================================================
-    // US10 (Tiendat264): Check-in ghi nhận xe vãng lai & cấp vé QR tại cổng
-    // =========================================================================
+    // US10: Check-in xe vãng lai & cấp vé QR tạm
     public (bool Ok, string Message, ParkingSession? Session) WalkInCheckIn(
         string licensePlate,
         string vehicleType,
@@ -654,7 +731,6 @@ public class DbInitializer
             }
             else
             {
-                // Tự động tìm ô trống phù hợp (xe điện ưu tiên Zone EV, xe xăng tránh Zone EV trước)
                 slot = _slots.FirstOrDefault(s =>
                     s.Status == "AVAILABLE" &&
                     s.VehicleType == dbType &&
@@ -702,9 +778,7 @@ public class DbInitializer
         }
     }
 
-    // =========================================================================
-    // US11 (PSang275): Check-out & tính phí tự động (đọc động từ PricingConfig)
-    // =========================================================================
+    // US11: Check-out & Tính phí tự động
     public (bool Ok, string Message, FeeBreakdown? Breakdown) CalculateCheckoutFee(
         string queryCodeOrPlate,
         double? customDurationHours,
@@ -769,7 +843,6 @@ public class DbInitializer
             var hasBooking = linkedBooking is not null;
             var expectedEnd = linkedBooking?.EndTime ?? checkIn.AddHours(2);
 
-            // Tự động tính thời lượng thực tế từ CheckInTime đến hiện tại (không cho nhân viên cổng nhập tay)
             int rawMinutes = Math.Max(30, (int)Math.Round((now - checkIn).TotalMinutes));
 
             int halfHourBlocks = (rawMinutes + 29) / 30;
@@ -777,7 +850,6 @@ public class DbInitializer
 
             int hourlyRate = isMotorbike ? _pricing.MotorbikeBlockRate : zone.HourlyRate;
 
-            // Kiểm tra xe Vé tháng cố định -> Miễn phí đỗ xe & không phạt quá giờ (chỉ tính điện sạc EV nếu có)
             var matchedPass = _monthlyPasses.FirstOrDefault(m =>
                 m.Status == "ACTIVE" &&
                 (m.SlotCode.Equals(resolvedSlotCode, StringComparison.OrdinalIgnoreCase) &&
@@ -790,7 +862,6 @@ public class DbInitializer
                     ? Math.Max(1, (int)Math.Ceiling(billedHours / 4.0)) * _pricing.MotorbikeBlockRate
                     : (int)Math.Round(billedHours * hourlyRate));
 
-            // Tự động tính phút quá giờ (chỉ áp dụng nếu xe có lịch đặt trước theo lượt và vượt quá 15 phút ân hạn)
             int overtimeMinutes = 0;
             double overtimeHours = 0;
             if (!isMonthlyPass && hasBooking && now > expectedEnd.AddMinutes(_pricing.OvertimeGraceMinutes))
@@ -806,7 +877,6 @@ public class DbInitializer
                 overtimeSurcharge = (int)Math.Round(overtimeHours * hourlyRate * _pricing.OvertimeMultiplier);
             }
 
-            // Tự động đọc điện năng sạc & thời gian chiếm trụ từ hệ thống trụ sạc Zone EV (khu xăng luôn = 0)
             bool isEvZone = zone.ZoneCode == "ZONE-EV" || resolvedSlotCode.StartsWith("EV-");
             double actualKwh = 0;
             int rawIdleMins = 0;
@@ -882,9 +952,7 @@ public class DbInitializer
         }
     }
 
-    // =========================================================================
-    // US12 (Tiendat264): Xác nhận thanh toán thu phí tại cổng & tự động giải phóng ô đỗ
-    // =========================================================================
+    // US12: Xác nhận thanh toán & Giải phóng ô đỗ
     public (bool Ok, string Message, ParkingSession? Session) ConfirmCheckoutPayment(
         string queryCodeOrPlate,
         string paymentMethod,
@@ -925,7 +993,6 @@ public class DbInitializer
             session.Status = "COMPLETED";
             session.Notes = b.FormulaSummary;
 
-            // Hoàn tất booking liên quan (nếu có)
             var bk = session.BookingId is not null
                 ? _bookings.FirstOrDefault(x => x.Id == session.BookingId.Value && x.Status is "RESERVED" or "CHECKED_IN")
                 : _bookings.FirstOrDefault(x =>
@@ -934,7 +1001,6 @@ public class DbInitializer
                      (x.SlotCode.Equals(b.SlotCode, StringComparison.OrdinalIgnoreCase) && x.LicensePlate.Equals(b.LicensePlate, StringComparison.OrdinalIgnoreCase))));
             if (bk is not null) bk.Status = "COMPLETED";
 
-            // Giải phóng ô đỗ về AVAILABLE (nếu là ô Vé tháng cố định -> trả về RESERVED giữ riêng cho chủ vé)
             var slot = _slots.FirstOrDefault(s => s.SlotCode.Equals(b.SlotCode, StringComparison.OrdinalIgnoreCase));
             var activePass = _monthlyPasses.FirstOrDefault(m => m.Status == "ACTIVE" && m.SlotCode.Equals(b.SlotCode, StringComparison.OrdinalIgnoreCase));
             if (slot is not null)
@@ -952,7 +1018,6 @@ public class DbInitializer
                 slot.UpdatedAt = DateTimeOffset.UtcNow;
             }
 
-            // Đồng bộ trụ sạc EV tương ứng về ONLINE nếu đang CHARGING
             var charger = _chargers.FirstOrDefault(c => c.SlotCode.Equals(b.SlotCode, StringComparison.OrdinalIgnoreCase));
             if (charger is not null && charger.Status == "CHARGING")
             {
@@ -971,9 +1036,7 @@ public class DbInitializer
         }
     }
 
-    // =========================================================================
-    // US28 (PSang275): Đăng ký & gia hạn gói vé tháng cố định chỗ
-    // =========================================================================
+    // US28 & US37: Gói vé tháng cố định chỗ & Voucher cộng dồn
     public static (int BasePrice, int DiscountPercent, int TotalAmount) ComputeMonthlyPassPricing(string zoneCode, string vehicleType, int months)
     {
         bool isBike = vehicleType is "MOTORBIKE" or "GAS_BIKE" or "EV_BIKE";
@@ -1130,9 +1193,7 @@ public class DbInitializer
         }
     }
 
-    // =========================================================================
-    // US14 (vovietthang11-ops): Bảo trì 12 trụ sạc VinFast EV, khóa/mở ô hư hỏng & PCCC B1
-    // =========================================================================
+    // US14 & US36: Bảo trì 12 trụ sạc EV, khóa/mở ô & Checklist PCCC B1 có ảnh nghiệm thu
     public (bool Ok, string Message, EvCharger? Charger) UpdateEvCharger(long id, string status, string? notes, string? actorName = null, string? proofImage = null)
     {
         lock (_lock)
@@ -1269,7 +1330,6 @@ public class DbInitializer
                     slot.CurrentPlate = null;
                 }
 
-                // Đồng bộ mở lại trụ sạc EV nếu ô này gắn trụ sạc đang MAINTENANCE
                 var ch = _chargers.FirstOrDefault(c => c.SlotCode.Equals(slot.SlotCode, StringComparison.OrdinalIgnoreCase) && c.Status == "MAINTENANCE");
                 if (ch is not null)
                 {
@@ -1375,9 +1435,7 @@ public class DbInitializer
         }
     }
 
-    // =========================================================================
-    // US15 (vovietthang11-ops): Quản lý ca — Điều phối sự cố liên kết nhân sự thực tế
-    // =========================================================================
+    // US15: Quản lý ca — Điều phối sự cố & Duyệt ảnh nghiệm thu
     public (bool Ok, string Message, IncidentReport? Incident) CreateIncident(string slotCode, string zoneCode, string title, string severity, string assignedTo, string? assignedUsername = null, string? actorName = null)
     {
         lock (_lock)
@@ -1448,9 +1506,7 @@ public class DbInitializer
         }
     }
 
-    // =========================================================================
-    // US22 & US23 (vovietthang11-ops): Admin Cấu hình bảng giá kWh/phụ phí & 4 phân khu
-    // =========================================================================
+    // US22, US23 & US27: Cấu hình Giá/Phân khu & Xuất báo cáo Excel
     public (bool Ok, string Message, PricingConfig Config) UpdatePricingConfig(
         int? evKwhRate, int? chargerIdleFeePerMin, double? overtimeMultiplier, int? motorbikeBlockRate)
     {
@@ -1476,7 +1532,6 @@ public class DbInitializer
 
             if (hourlyRate.HasValue && hourlyRate.Value >= 5000) zone.HourlyRate = hourlyRate.Value;
             if (overnightRate.HasValue && overnightRate.Value >= 20000) zone.OvernightRate = overnightRate.Value;
-            // Giữ cố định Capacity khớp đúng số ô vật lý của phân khu (37 / 65 / 40 / 8) để không lệch sơ đồ 150 ô
             zone.Capacity = _slots.Count(s => s.ZoneId == zone.Id);
             if (!string.IsNullOrWhiteSpace(description)) zone.Description = description.Trim();
             if (isActive.HasValue) zone.IsActive = isActive.Value;
@@ -1486,9 +1541,6 @@ public class DbInitializer
         }
     }
 
-    // =========================================================================
-    // US27 (Tiendat264): Xuất báo cáo Excel kẻ khung, lọc theo kỳ & có Tổng doanh thu
-    // =========================================================================
     public string BuildAccountantExcelReport(DateTime? fromDate, DateTime? toDate)
     {
         lock (_lock)
@@ -1557,7 +1609,6 @@ public class DbInitializer
             sb.AppendLine($"<tr><td colspan='10' class='sub'>Kỳ báo cáo: <b>{H(periodLabel)}</b> &nbsp;|&nbsp; Ngày lập: {DateTime.Now:dd/MM/yyyy HH:mm}</td></tr>");
             sb.AppendLine("<tr><td colspan='10' style='border:none;height:8px;'></td></tr>");
 
-            // Bảng tóm tắt 4 nguồn thu
             sb.AppendLine("<tr><th colspan='4' class='hdr'>TỔNG HỢP THEO NGUỒN THU TRONG KỲ</th><th colspan='2' class='hdr'>SỐ LƯỢNG</th><th colspan='4' class='hdr'>THÀNH TIỀN (VNĐ)</th></tr>");
             sb.AppendLine($"<tr><td colspan='4'>1. Phí gửi xe theo lượt (Ô tô &amp; Xe máy)</td><td colspan='2' style='text-align:center;'>{completedSessions.Count} lượt</td><td colspan='4' class='num'>{sumBase:N0}</td></tr>");
             sb.AppendLine($"<tr class='alt'><td colspan='4'>2. Doanh thu điện sạc VinFast EV &amp; phí chiếm trụ</td><td colspan='2' style='text-align:center;'>{completedSessions.Count(s => s.EvChargingFee + s.IdleFee > 0)} lượt EV</td><td colspan='4' class='num'>{sumEv:N0}</td></tr>");
@@ -1566,7 +1617,6 @@ public class DbInitializer
             sb.AppendLine($"<tr class='grand'><td colspan='6'>TỔNG CỘNG DOANH THU TRONG KỲ</td><td colspan='4' class='num'>{grandTotal:N0} VNĐ</td></tr>");
             sb.AppendLine("<tr><td colspan='10' style='border:none;height:14px;'></td></tr>");
 
-            // Bảng chi tiết từng chứng từ
             sb.AppendLine("<tr>");
             sb.AppendLine("<th class='hdr'>STT</th><th class='hdr'>Loại doanh thu</th><th class='hdr'>Mã chứng từ</th><th class='hdr'>Biển số xe</th><th class='hdr'>Vị trí ô</th><th class='hdr'>Khách hàng</th><th class='hdr'>Thời gian</th><th class='hdr'>Phương thức</th><th class='hdr'>Số tiền (VNĐ)</th><th class='hdr'>Chi tiết / Ghi chú</th>");
             sb.AppendLine("</tr>");
@@ -1619,9 +1669,7 @@ public class DbInitializer
         }
     }
 
-    // =========================================================================
-    // US32 (PSang275): Quản lý danh sách tài khoản người dùng & phân quyền 6 vai trò (Chỉ 1 Admin)
-    // =========================================================================
+    // US32: Quản lý tài khoản người dùng & xem vai trò
     private static readonly HashSet<string> ValidAssignableRoles = new(StringComparer.OrdinalIgnoreCase)
     {
         "MANAGER", "GATE_STAFF", "ACCOUNTANT", "TECHNICIAN", "CUSTOMER"
@@ -1706,9 +1754,7 @@ public class DbInitializer
         }
     }
 
-    // =========================================================================
-    // SPRINT 4: US35 Kiểm đếm & Bàn giao ca 3 trạng thái (Không thẻ từ, 3 thiết bị QR thật)
-    // =========================================================================
+    // US35: Bàn giao ca 3 trạng thái & mở ca theo khung giờ thực tế
     public (bool Ok, string Message, ShiftHandover? Handover) SubmitShiftHandover(
         string? submittedBy,
         string? submittedRole,
@@ -1796,7 +1842,6 @@ public class DbInitializer
             };
             _shiftHandovers.Insert(0, handover);
 
-            // Chuyển ca làm việc của NV vừa chốt ca sang OFF (hết ca) để đảm bảo liên kết chặt phân ca -> nhận ca
             if (role == "GATE_STAFF")
             {
                 foreach (var sa in _shiftAssignments.Where(s => s.StaffUsername.Equals(actorUser, StringComparison.OrdinalIgnoreCase) && s.Status == "ON_DUTY"))
@@ -1857,7 +1902,6 @@ public class DbInitializer
                 return (false, "TOO_EARLY", currentShift, $"Chưa đến giờ vào Ca Chiều (14:00 - 22:00). Hiện tại là {nowStr} ({currentShift}); hệ thống chỉ mở nhận ca sớm tối đa 15 phút (từ 13:45).");
             return (false, "EXPIRED", currentShift, $"Đã qua khung giờ Ca Chiều (14:00 - 22:00). Hiện tại là {nowStr} (đang trong {currentShift}), không thể xác nhận nhận ca hoặc vận hành cổng ngoài giờ trực.");
         }
-        // NIGHT (22:00 - 06:00, mở sớm từ 21:45)
         if (mins >= 21 * 60 + 45 || mins < 6 * 60)
             return (true, "OK", currentShift, "");
         if (mins < 14 * 60)
@@ -1881,14 +1925,12 @@ public class DbInitializer
                 ackUser = _users.FirstOrDefault(u => u.FullName.Equals(ackName, StringComparison.OrdinalIgnoreCase))?.Username ?? "";
             }
 
-            // Chặn tuyệt đối người vừa bàn giao ca tự xác nhận nhận ca của chính mình!
             if ((!string.IsNullOrWhiteSpace(ackUser) && ackUser.Equals(ho.SubmittedUsername, StringComparison.OrdinalIgnoreCase)) ||
                 ackName.Equals(ho.SubmittedBy, StringComparison.OrdinalIgnoreCase))
             {
                 return (false, "Người bàn giao ca không thể tự xác nhận nhận ca của chính mình. Vui lòng đợi NV ca kế tiếp đăng nhập xác nhận.", ho);
             }
 
-            // Ràng buộc chặt PA 1 + Giờ thực tế: chỉ cho phép NV có lịch trực ĐÚNG KHUNG CA HIỆN TẠI (cho sớm tối đa 15p) xác nhận nhận ca!
             StaffShiftAssignment? matchedShift = null;
             if (!string.IsNullOrWhiteSpace(ackUser))
             {
@@ -1906,7 +1948,6 @@ public class DbInitializer
                     return (false, check.Message, ho);
                 }
 
-                // Kiểm tra đúng thứ tự ca liền kề: Ca Đêm -> Ca Sáng -> Ca Chiều -> Ca Đêm
                 var hoShiftType = InferShiftTypeFromWindow(ho.ShiftWindow);
                 var expectedPrev = GetExpectedPreviousShift(matchedShift.ShiftType);
                 if (hoShiftType is not null && !hoShiftType.Equals(expectedPrev, StringComparison.OrdinalIgnoreCase))
@@ -1919,7 +1960,6 @@ public class DbInitializer
             ho.AcknowledgedBy = ackName;
             ho.AcknowledgedAt = DateTimeOffset.UtcNow;
 
-            // Tự động kích hoạt trạng thái ON_DUTY (Đang trực ca) cho NV vừa xác nhận nhận ca
             if (matchedShift is not null)
             {
                 matchedShift.Status = "ON_DUTY";
@@ -1931,7 +1971,6 @@ public class DbInitializer
         }
     }
 
-    // NV ca sau từ chối nhận ca / báo sai lệch -> chuyển DISPUTED để Quản lý ca can thiệp phân xử
     public (bool Ok, string Message, ShiftHandover? Handover) DisputeShiftHandover(long id, string? disputedBy, string? disputeReason, string? disputedUsername = null)
     {
         lock (_lock)
@@ -1979,7 +2018,6 @@ public class DbInitializer
         }
     }
 
-    // Quản lý ca chỉ can thiệp khi NV ca sau từ chối / báo sai lệch (DISPUTED)
     public (bool Ok, string Message, ShiftHandover? Handover) ResolveDisputedHandover(long id, string? managerName, string? resolutionNote)
     {
         lock (_lock)
@@ -1999,7 +2037,6 @@ public class DbInitializer
             ho.AcknowledgedAt = DateTimeOffset.UtcNow;
             ho.ManagerResolutionNote = note;
 
-            // Mở khóa ca trực (ON_DUTY) cho nhân sự vừa báo tranh chấp để vào làm việc
             var nextStaff = _users.FirstOrDefault(u => u.FullName.Equals(ho.DisputedBy ?? "", StringComparison.OrdinalIgnoreCase));
             if (nextStaff is not null)
             {
@@ -2012,7 +2049,6 @@ public class DbInitializer
         }
     }
 
-    // Xử lý tình huống thực tế: Ca trước quên bàn giao (không có phiếu PENDING_ACK) -> NV ca mới tự kiểm đếm quỹ lẻ + 3 thiết bị để mở ca hoặc báo Quản lý ca
     public (bool Ok, string Message, ShiftHandover? Handover) StartShiftWithoutHandover(
         string? staffUsername,
         string? staffName,
@@ -2049,7 +2085,6 @@ public class DbInitializer
                 return (false, check.Message, null);
             }
 
-            // Chỉ chặn nếu đang có phiếu PENDING_ACK từ ĐÚNG ca liền trước
             var expectedPrevShift = GetExpectedPreviousShift(matchedShift.ShiftType);
             var matchingPending = _shiftHandovers.FirstOrDefault(h =>
                 h.Status == "PENDING_ACK" &&
@@ -2061,7 +2096,6 @@ public class DbInitializer
             if (reportIncidentToManager && string.IsNullOrWhiteSpace(cleanNotes))
                 return (false, "Vui lòng nhập chi tiết tình trạng thiếu quỹ hoặc hỏng thiết bị để gửi Quản lý ca can thiệp.", null);
 
-            // Tự động đóng (OFF) các ca Trực cổng cũ vẫn đang treo ON_DUTY ngoài khung giờ (NV ca trước quên chốt ca)
             var staleGateShifts = _shiftAssignments
                 .Where(s => s.StaffRole == "GATE_STAFF"
                     && !s.StaffUsername.Equals(cleanUser, StringComparison.OrdinalIgnoreCase)
@@ -2153,7 +2187,6 @@ public class DbInitializer
             matchedShift.Status = "ON_DUTY";
             matchedShift.UpdatedAt = nowUtc;
 
-            // Tự động ghi nhận 1 phiếu cảnh báo cho Quản lý ca biết ca trước đã quên chốt ca
             var managerUser = _users.FirstOrDefault(u => u.Role == "MANAGER");
             _incidents.Insert(0, new IncidentReport
             {
@@ -2174,9 +2207,7 @@ public class DbInitializer
         }
     }
 
-    // =========================================================================
-    // QUẢN LÝ CA: Phân ca làm & Phân công khu vực trực cho Nhân sự bãi xe
-    // =========================================================================
+    // US15: Phân ca làm & Phân công khu vực trực
     private static string GetShiftLabel(string shiftType) => shiftType switch
     {
         "AFTERNOON" => "Ca Chiều (14:00 - 22:00)",
@@ -2214,7 +2245,6 @@ public class DbInitializer
             if (cleanStatus is not ("ON_DUTY" or "STANDBY" or "OFF")) cleanStatus = "ON_DUTY";
 
             StaffShiftAssignment? item = id.HasValue ? _shiftAssignments.FirstOrDefault(s => s.Id == id.Value) : null;
-            // Chống trùng lịch: nếu nhân sự đã có dòng phân ca cho cùng khung ca -> cập nhật tại chỗ thay vì nhân bản
             item ??= _shiftAssignments.FirstOrDefault(s =>
                 s.StaffUsername.Equals(user.Username, StringComparison.OrdinalIgnoreCase) &&
                 s.ShiftType.Equals(cleanShift, StringComparison.OrdinalIgnoreCase));
@@ -2252,45 +2282,36 @@ public class DbInitializer
         }
     }
 
-    // =========================================================================
-    // SPRINT 4: US36 Mô phỏng Nhận diện Biển số tự động (ALPR) tại Cổng
-    // =========================================================================
+    // US09 & US21: Tra cứu nhanh theo biển số tại cổng
     public (bool Ok, string DetectedPlate, string StatusType, string TargetTab, string Message, string? TokenOrCode, string? SlotCode) LookupPlateAlpr(string rawPlateOrFilename)
     {
         lock (_lock)
         {
             var raw = (rawPlateOrFilename ?? "").Trim().ToUpperInvariant();
-            // Trích xuất mẫu biển số Việt Nam (VD: 51K-888.99, 59X3-678.90, 30H-123.45)
             var match = System.Text.RegularExpressions.Regex.Match(raw, @"\d{2}[A-Z][A-Z0-9]?[-.\s]?\d{3,5}(?:\.\d{2})?");
             var plate = match.Success ? match.Value.Replace(" ", "-") : raw;
             if (string.IsNullOrWhiteSpace(plate) || plate.Length < 5)
                 return (false, "", "INVALID", "walkin", "Không nhận diện được định dạng biển số xe hợp lệ từ ảnh/chuỗi đầu vào.", null, null);
 
-            // 1. Đang có phiên đỗ ACTIVE -> chuyển thẳng Check-out
             var activeSess = _sessions.FirstOrDefault(s => s.Status == "ACTIVE" && s.LicensePlate.Equals(plate, StringComparison.OrdinalIgnoreCase));
             if (activeSess is not null)
                 return (true, activeSess.LicensePlate, "ACTIVE_SESSION", "checkout", $"ALPR nhận diện xe {activeSess.LicensePlate} đang đỗ tại ô {activeSess.SlotCode} → Tự động mở bảng tính phí Check-out.", activeSess.QrToken, activeSess.SlotCode);
 
-            // 2. Có lịch đặt trước RESERVED -> chuyển Check-in đặt trước
             var reservedBk = _bookings.FirstOrDefault(b => b.Status == "RESERVED" && b.LicensePlate.Equals(plate, StringComparison.OrdinalIgnoreCase));
             if (reservedBk is not null)
                 return (true, reservedBk.LicensePlate, "RESERVED_BOOKING", "checkin-qr", $"ALPR nhận diện xe {reservedBk.LicensePlate} đã đặt chỗ trước tại ô {reservedBk.SlotCode} (Vé {reservedBk.BookingCode}).", reservedBk.BookingCode, reservedBk.SlotCode);
 
-            // 3. Có gói vé tháng cố định -> chuyển Check-in Vé tháng (QR Ticketless)
             var pass = _monthlyPasses.FirstOrDefault(m => m.Status == "ACTIVE" && m.LicensePlate.Equals(plate, StringComparison.OrdinalIgnoreCase));
             if (pass is not null)
                 return (true, pass.LicensePlate, "MONTHLY_PASS", "checkin-qr",
                     $"ALPR nhận diện xe VÉ THÁNG {pass.LicensePlate} — Ô cố định {pass.SlotCode} (Mã {pass.PassCode}). Sẵn sàng mở barie vào bãi (Phí đỗ: 0đ)!",
                     pass.PassCode, pass.SlotCode);
 
-            // 4. Xe vãng lai mới -> tự điền form tiếp nhận vãng lai
             return (true, plate, "WALK_IN", "walkin", $"ALPR nhận diện xe vãng lai mới: {plate}. Đã tự động điền biển số vào form Tiếp nhận xe vào.", null, null);
         }
     }
 
-    // =========================================================================
-    // SPRINT 4: US37 Quản lý & Áp dụng Mã Ưu đãi / Voucher
-    // =========================================================================
+    // US37: Quản lý & Áp dụng Voucher
     public (bool Ok, string Message, Voucher? Voucher) CreateVoucher(string code, string title, int discountPercent, string applicableTarget, int validDays)
     {
         lock (_lock)
@@ -2350,9 +2371,7 @@ public class DbInitializer
         }
     }
 
-    // =========================================================================
-    // SPRINT 4: US38 Tự động giải phóng ô đặt trước Quá hạn (No-show > 30 phút)
-    // =========================================================================
+    // US38: Giải phóng ô đặt trước quá hạn (No-show > 30 phút)
     public (bool Ok, string Message, int ReleasedCount) ReleaseNoShowBookings(string? actorName)
     {
         lock (_lock)
@@ -2395,7 +2414,6 @@ public class DbInitializer
         var list = new List<ParkingSlot>(150);
         long id = 1;
 
-        // 150 ô đỗ vật lý cố định (100% AVAILABLE — không tạo xe/lịch giả; mọi trạng thái phát sinh từ thao tác thật)
         void AddGroup(long zoneId, string zonePrefix, string typePrefix, int count, string dbVehicleType)
         {
             for (int i = 1; i <= count; i++)
@@ -2424,7 +2442,6 @@ public class DbInitializer
         return list;
     }
 
-    // Dữ liệu vận hành bắt đầu trống 100% — chỉ ghi nhận dữ liệu phát sinh thật
     private static List<Vehicle> BuildInitialVehicles() => [];
     private static List<Booking> BuildInitialBookings(List<ParkingSlot> _) => [];
     private static List<ParkingSession> BuildInitialSessions() => [];
@@ -2446,7 +2463,6 @@ public class DbInitializer
 
     private static List<MonthlyPass> BuildInitialMonthlyPasses() => [];
 
-    // 12 trụ sạc VinFast EV cố định gắn EV-O01..EV-O12 (100% ONLINE sẵn sàng đón xe điện thật)
     private static List<EvCharger> BuildInitial12Chargers(List<ParkingSlot> _)
     {
         var list = new List<EvCharger>(12);
@@ -2467,12 +2483,10 @@ public class DbInitializer
         return list;
     }
 
-    // Toàn bộ dữ liệu vận hành (Sự cố, Nhật ký, Bàn giao ca, Biên bản PCCC, Ảnh nghiệm thu) để trống 100%
     private static List<IncidentReport> BuildInitialIncidents() => [];
     private static List<AuditLog> BuildInitialAuditLogs() => [];
     private static List<ShiftHandover> BuildInitialShiftHandovers() => [];
 
-    // Dữ liệu gốc cố định: Lịch phân ca 3 ca chuẩn (Tất cả NV trực cổng ở STANDBY sẵn sàng mở đúng ca của mình)
     private static List<StaffShiftAssignment> BuildInitialShiftAssignments() =>
     [
         new() { Id = 1, StaffUsername = "gate_staff", StaffName = "Đoàn Tiến Đạt", StaffRole = "GATE_STAFF", ShiftType = "MORNING", ShiftLabel = "Ca Sáng (06:00 - 14:00)", AssignedArea = "GATE", AreaLabel = "Trạm Kiểm soát Cổng Vào/Ra", Status = "STANDBY", Notes = "Trực cổng Ca Sáng (06:00 - 14:00)" },
@@ -2485,7 +2499,6 @@ public class DbInitializer
         new() { Id = 8, StaffUsername = "tech_ca3", StaffName = "Đỗ Hoàng Phúc", StaffRole = "TECHNICIAN", ShiftType = "NIGHT", ShiftLabel = "Ca Đêm (22:00 - 06:00)", AssignedArea = "ZONE-EV", AreaLabel = "Zone EV & 12 Trụ sạc VinFast", Status = "STANDBY", Notes = "Giám sát sạc điện qua đêm & an toàn PCCC Hầm B1" }
     ];
 
-    // Dữ liệu gốc cố định: 2 mã ưu đãi cấu hình sẵn (chưa có lượt sử dụng giả)
     private static List<Voucher> BuildInitialVouchers() =>
     [
         new() { Id = 1, Code = "VINFAST20", Title = "Ưu đãi 20% dành riêng cho Khu Xe Điện Zone EV", DiscountPercent = 20, ApplicableTarget = "EV", IsActive = true, ExpiryDate = DateTimeOffset.UtcNow.AddDays(60), UsageCount = 0 },
